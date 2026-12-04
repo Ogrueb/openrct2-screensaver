@@ -3,7 +3,7 @@
 
 use std::f64::consts::PI;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::{Result, RouteError};
@@ -31,7 +31,7 @@ pub fn route_cost(a: &View, b: &View, opts: &Opts) -> Result<f64> {
 
 /// The tile corner (not centre) of a view on screen.
 fn tile_corner(v: &View, rotation: i64) -> (f64, f64) {
-    crate::geometry::screen_point((v.x * 32) as f64, (v.y * 32) as f64, v.z as f64, rotation)
+    crate::geometry::screen_point(v.x * 32.0, v.y * 32.0, v.z as f64, rotation)
 }
 
 /// Makes each view on a continuous companion animation (one without a cue) an ordinary stop of the park's
@@ -255,7 +255,7 @@ pub fn circuit_order(views: &mut [View], opts: &Opts) -> Result<Vec<View>> {
     let close_views: Vec<View> = close.iter().map(|&i| views[i].clone()).collect();
     let legs = route_legs(&close_views);
     let n = close.len();
-    let pts: Vec<[f64; 3]> = close_views.iter().map(|v| [v.x as f64, v.y as f64, v.z as f64 / HEIGHT_PER_TILE]).collect();
+    let pts: Vec<[f64; 3]> = close_views.iter().map(|v| [v.x, v.y, v.z as f64 / HEIGHT_PER_TILE]).collect();
     let district: Vec<Option<i64>> = close_views.iter().map(View::district).collect();
     let district_cost = if district.iter().all(Option::is_some) { opts.route_district } else { 0.0 };
     let mut costs = vec![vec![0.0; n]; n];
@@ -272,7 +272,7 @@ pub fn circuit_order(views: &mut [View], opts: &Opts) -> Result<Vec<View>> {
     }
     let circuit = Circuit { pts, costs, headings, moves, district: &district, district_cost };
     let (cx, cy) = match first.first() {
-        Some(&f) => (views[f].x as f64, views[f].y as f64),
+        Some(&f) => (views[f].x, views[f].y),
         None => {
             let sum = |k: usize| circuit.pts.iter().map(|p| p[k] as i64).sum::<i64>() as f64;
             (sum(0) / n as f64, sum(1) / n as f64)
@@ -355,7 +355,7 @@ pub fn circuit_order(views: &mut [View], opts: &Opts) -> Result<Vec<View>> {
 }
 
 /// How a park's views are laid out as a route.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RouteMetrics {
     pub length: i64,
     pub shortest: i64,
@@ -371,7 +371,7 @@ pub struct RouteMetrics {
     pub sweep: f64,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Headings {
     pub straight: usize,
     pub bend: usize,
@@ -385,7 +385,7 @@ pub fn route_metrics(views: &[View]) -> Result<Option<RouteMetrics>> {
     if close.len() < 2 {
         return Ok(None);
     }
-    let pts: Vec<[f64; 3]> = close.iter().map(|v| [v.x as f64, v.y as f64, v.z as f64 / HEIGHT_PER_TILE]).collect();
+    let pts: Vec<[f64; 3]> = close.iter().map(|v| [v.x, v.y, v.z as f64 / HEIGHT_PER_TILE]).collect();
     let dist = |a: &[f64; 3], b: &[f64; 3]| hypot(a[0] - b[0], a[1] - b[1]);
     let loop_length = |order: &[usize]| exact_sum((0..order.len()).map(|k| dist(&pts[order[k]], &pts[order[(k + 1) % order.len()]])));
     let order: Vec<usize> = (0..pts.len()).collect();

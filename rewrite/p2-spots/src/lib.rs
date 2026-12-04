@@ -5,6 +5,7 @@ pub mod bounds;
 pub mod error;
 pub mod exact;
 pub mod fill;
+pub mod jitter;
 mod layers;
 pub mod occlusion;
 pub mod options;

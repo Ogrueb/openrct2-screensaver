@@ -347,7 +347,7 @@ pub fn ride_pans(
         let (a, b) = (found.a, found.b);
         let mut nearest: Option<(f64, usize)> = None;
         for &i in &close {
-            let d = hypot((views[i].x - a.0) as f64, (views[i].y - a.1) as f64);
+            let d = hypot(views[i].x - a.0 as f64, views[i].y - a.1 as f64);
             if nearest.is_none_or(|(known, _)| d < known) {
                 nearest = Some((d, i));
             }
@@ -370,8 +370,8 @@ pub fn ride_pans(
             let mut end_why = why.clone();
             end_why.insert("end".into(), json!(end));
             let mut view = crate::placement::blank_view();
-            view.x = x;
-            view.y = y;
+            view.x = x as f64;
+            view.y = y as f64;
             view.z = z + 16;
             view.zoom = Some(zoom);
             view.hold = Some(opts.view_time);
