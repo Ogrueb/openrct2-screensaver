@@ -1,14 +1,14 @@
 py_function	file	used	note
-ZstdError	tools/unzstd.py		
-decompress	tools/unzstd.py		
-BackBits	tools/unzstd.py		
-read_fse_table	tools/unzstd.py		
-fse_decode_table	tools/unzstd.py		
-huffman_table	tools/unzstd.py		
-huffman_stream	tools/unzstd.py		
-Frame	tools/unzstd.py		
-literals	tools/unzstd.py		
-sequence_table	tools/unzstd.py		
-block	tools/unzstd.py		
-decode	tools/unzstd.py		
-<module>	tools/unzstd.py		
+ZstdError	tools/unzstd.py	yes	zstd/error.rs enum ZstdError
+decompress	tools/unzstd.py	partial	only the final step (decode); library and zstd-program fallbacks left out
+BackBits	tools/unzstd.py	yes	zstd/bits.rs BackBits
+read_fse_table	tools/unzstd.py	yes	fse.rs read_counts / FseTable::read
+fse_decode_table	tools/unzstd.py	yes	fse.rs FseTable::build
+huffman_table	tools/unzstd.py	yes	huffman.rs HuffmanTable::read (table size capped at 24 bits)
+huffman_stream	tools/unzstd.py	yes	huffman.rs HuffmanTable::decode_stream
+Frame	tools/unzstd.py	yes	block.rs FrameState
+literals	tools/unzstd.py	yes	literals.rs read
+sequence_table	tools/unzstd.py	yes	block.rs FrameState::sequence_table
+block	tools/unzstd.py	yes	block.rs decode
+decode	tools/unzstd.py	yes	frame.rs decompress / decode_frame
+<module>	tools/unzstd.py	partial	constants and code tables ported; the command-line main is not (driver replaces it)
