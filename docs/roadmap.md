@@ -480,8 +480,9 @@ factor 2.0 (1.5 passed). Left open: XScreenSaver hosting (the mode does not draw
 handed) and anything for macOS (no engine build; only the Python tools run there). The Rust rewrite (v0.5.0) changes
 little here: `rct` resolves the macOS user folder and could be built for macOS, so the generator would need no
 Python, but the mode still needs a patched engine build for macOS (a workflow job, signing) and a Mac to test on.
-macOS is out of scope (owner, 2026-12-04: the signing requirement is prohibitive); the Python tools and the
-settings page stay its only path while they exist.
+No macOS engine build (owner, 2026-12-04: the signing requirement is prohibitive). macOS keeps the legacy
+path instead: the Python tools and the settings page with a stock OpenRCT2 (the plugin, cuts between parks, no
+screensaver mode). They stay in the repository for it and are not removed; release builds ship only `rct`.
 
 OpenRCT2 ships official Linux and macOS builds, and most of this project is already portable:
 the generator resolves the user folder on all three systems (`tools/userdata.py`: XDG config on
@@ -519,7 +520,10 @@ Requirements, in order:
 Estimate: a day of work plus a test pass on the machine. Not a release blocker (owner).
 
 Parked (owner, 2026-11-16): further Linux follow-ups are outside the owner's time budget for now, and
-automated cloud tests could not stand in for a test pass on a Linux desktop.
+automated cloud tests could not stand in for a test pass on a Linux desktop. Owner, 2026-12-04: the Linux build
+stays a beta until users show interest in it. Some follow-ups could be closed in a cloud session (the UTF-8 file
+name gap from v0.5.0; X11 and scale 2.0 under a virtual display); sound, OpenGL with 3D acceleration and
+XScreenSaver hosting need a Linux desktop.
 
 ### Performance testing and overnight memory soaks (step 3 and the soaks grouped here, owner, 2026-11-07)
 
@@ -587,11 +591,10 @@ changes in the last four feature PRs) but no longer the way users should make pl
   SmartScreen checks on unsigned builds; owner 2026-10-27 and 2026-10-31) are dropped: the game's own builds
   need no Python install on Windows.
 - The drawing page stays either way (owner, 2026-11-10).
-- Remove the settings page once the park library is in the game. The park library is in the game since v0.4.0
-  (the gallery pane, `docs/park-gallery.md`; owner, 2026-12-04), so what is left is what only the page still
-  covers: a show's camera editor (either `tools/drawviews.py` on its own gets it, or a show's camera becomes a
-  hand edit of the park's profile), the stock engine, renders and the
-  contact sheet, and backups. macOS, which the page also covers, is out of scope (owner, 2026-12-04).
+- Kept, not removed (owner, 2026-12-04): the settings page and the Python tools are the legacy path for macOS,
+  which gets no engine build (signing is prohibitive), and they cost releases nothing, as release builds ship only
+  `rct`. This replaces the earlier plan to remove the page once the park library was in the game (it is, since
+  v0.4.0: the gallery pane), and with it the show camera editor that removal needed.
 
 ### Live view editor in the screensaver mode (owner, 2026-11-02)
 
