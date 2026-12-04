@@ -43,6 +43,8 @@ pub struct Pool {
     pub size: i64,
     /// Candidates per zoom level; a level with spots but no candidate keeps an empty list.
     pub levels: BTreeMap<i32, Vec<Candidate>>,
+    /// The painted map, when the options ask for frame fills.
+    pub rasters: Option<Rasters>,
 }
 
 /// Weights of static scenery and of active elements (rides, track, paths), set so the active ones make up
@@ -289,5 +291,5 @@ pub fn build(map: &Map, options: &Options) -> Result<Option<Pool>> {
         }
         levels.insert(zoom, candidates);
     }
-    Ok(Some(Pool { bounds, overview, detailed, size, levels }))
+    Ok(Some(Pool { bounds, overview, detailed, size, levels, rasters }))
 }

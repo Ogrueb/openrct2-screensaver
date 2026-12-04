@@ -1,0 +1,3 @@
+time_utc	suite	cases	passed	failed	note
+2026-12-04T10:48:28+00:00	gen	1898	1898	0	first full run: all stages, driver only
+2026-12-04T10:55:52+00:00	gen	1898	1898	0	after clippy, tests, CLI (districts) added
