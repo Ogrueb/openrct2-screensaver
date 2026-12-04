@@ -1,0 +1,16 @@
+[package]
+name = "parkread"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "parkread"
+path = "src/lib.rs"
+
+[[bin]]
+name = "parkread-driver"
+path = "src/bin/parkread-driver.rs"
+
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
