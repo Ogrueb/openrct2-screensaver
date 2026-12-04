@@ -24,7 +24,8 @@ pub use objects::{DescriptorSpan, ObjectRef, ObjectTable, PackedObject, PackedSp
 pub use ordered::Ordered;
 pub use report::Report;
 pub use rides::Ride;
-pub use sections::Interface;
+pub use objects::{packed as read_packed_objects, parse as read_object_table};
+pub use sections::{park as read_park_section, scenario as read_scenario_section, Interface};
 pub use tiles::{column_row, ByteSummary, Digest, Scene, Spot, Stack, TileSurvey, TrackSurvey};
 pub use vehicles::Vehicle;
 
