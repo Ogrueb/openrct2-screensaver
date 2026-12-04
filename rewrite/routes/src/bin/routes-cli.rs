@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
 fn main() {
-    eprintln!("not yet ported");
+    eprintln!("routes has no command-line tool");
     std::process::exit(2);
 }

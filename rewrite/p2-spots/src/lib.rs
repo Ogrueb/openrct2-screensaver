@@ -4,9 +4,9 @@
 pub mod bounds;
 pub mod error;
 mod exact;
-mod fill;
+pub mod fill;
 mod layers;
-mod occlusion;
+pub mod occlusion;
 pub mod options;
 pub mod picks;
 pub mod pool;
