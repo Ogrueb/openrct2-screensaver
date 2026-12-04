@@ -61,4 +61,19 @@ thread's session history.
 
 ## Lead's share
 
-(Filled in after the final commit.)
+Metered with `tools/lead_usage.py` from this thread's session history (three pages of assistant events,
+06:43 to 07:15 UTC, read after the run's commit; `usage-lead.json`): 41 API messages, 5,800,472 tokens,
+**$2.52** (Claude Opus 5.5). That covers copying the parks, filling and verifying the caches, the sign-in
+test, launching, scoring, reviewing and merging both workers, and writing this note; the few messages that
+pushed the branch and opened the PR came after the read and are not in it.
+
+| | Cost | Per 1,000 lines (low size / high size) |
+| --- | --- | --- |
+| Workers | $1.80 | $2.29 / $2.06 |
+| Lead | $2.52 | $3.22 / $2.88 |
+| Run | $4.32 | $5.51 / $4.94 |
+
+The lead is 58% of the run. Caveat: the session history's usage records carry output counts from early in
+each message's stream (41 messages show 641 output tokens in all, where the lead wrote several thousand), so
+the lead's output is under-counted; at Opus's $20 per million output tokens, 20,000 missing tokens would add
+about $0.40. Cache reads (5.6M tokens, $1.13) and cache writes ($1.38) are the bulk and are counted in full.
