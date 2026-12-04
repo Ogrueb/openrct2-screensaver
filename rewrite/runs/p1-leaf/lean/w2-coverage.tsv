@@ -1,45 +1,45 @@
 py_function	file	used	note
-Reader	tools/parkinfo.py		
-load	tools/parkinfo.py		
-fnv1a	tools/parkinfo.py		
-save	tools/parkinfo.py		
-objects_spans	tools/parkinfo.py		
-packed_spans	tools/parkinfo.py		
-parkobj_json	tools/parkinfo.py		
-string_table	tools/parkinfo.py		
-parse_objects	tools/parkinfo.py		
-parse_packed	tools/parkinfo.py		
-parse_scenario	tools/parkinfo.py		
-parse_park	tools/parkinfo.py		
-parse_tiles	tools/parkinfo.py		
-visible_element_counts	tools/parkinfo.py		
-water_heights	tools/parkinfo.py		
-parse_interface	tools/parkinfo.py		
-chunk_reader	tools/parkinfo.py		
-is_junk	tools/parkinfo.py		
-Archive	tools/parkinfo.py		
-latest	tools/parkinfo.py		
-read_park_bytes	tools/parkinfo.py		
-clean_name	tools/parkinfo.py		
-is_placeholder	tools/parkinfo.py		
-alnum	tools/parkinfo.py		
-slug_parts	tools/parkinfo.py		
-title_case	tools/parkinfo.py		
-archive_title	tools/parkinfo.py		
-icon_title	tools/parkinfo.py		
-fallback_name	tools/parkinfo.py		
-download_authors	tools/parkinfo.py		
-display_name	tools/parkinfo.py		
-parse_entities_vehicle_count	tools/parkinfo.py		
-parse_vehicles	tools/parkinfo.py		
-ride_type_name	tools/parkinfo.py		
-parse_rides	tools/parkinfo.py		
-track_rides	tools/parkinfo.py		
-track_pieces	tools/parkinfo.py		
-large_scenery_pieces	tools/parkinfo.py		
-parse_preview	tools/parkinfo.py		
-report	tools/parkinfo.py		
-main	tools/parkinfo.py		
-park_entry	tools/parkinfo.py		
-scan_folder	tools/parkinfo.py		
-<module>	tools/parkinfo.py		
+Reader	tools/parkinfo.py	yes	park::Cursor; typed reads, clamped take
+load	tools/parkinfo.py	yes	ParkFile::parse; gzip via flate2 (own member loop), zstd via w1
+fnv1a	tools/parkinfo.py	no	out of scope for the .park reader
+save	tools/parkinfo.py	no	out of scope for the .park reader
+objects_spans	tools/parkinfo.py	yes	objects::spans
+packed_spans	tools/parkinfo.py	yes	objects::packed_spans
+parkobj_json	tools/parkinfo.py	no	out of scope for the .park reader
+string_table	tools/parkinfo.py	yes	sections::localised
+parse_objects	tools/parkinfo.py	yes	objects::parse
+parse_packed	tools/parkinfo.py	yes	objects::packed
+parse_scenario	tools/parkinfo.py	yes	sections::scenario
+parse_park	tools/parkinfo.py	yes	sections::park; both version branches identical so merged
+parse_tiles	tools/parkinfo.py	yes	tiles::stats
+visible_element_counts	tools/parkinfo.py	yes	tiles::visible_stacks/survey
+water_heights	tools/parkinfo.py	yes	tiles::water_levels
+parse_interface	tools/parkinfo.py	yes	sections::interface
+chunk_reader	tools/parkinfo.py	yes	ParkFile::chunk
+is_junk	tools/parkinfo.py	no	out of scope for the .park reader
+Archive	tools/parkinfo.py	no	out of scope for the .park reader
+latest	tools/parkinfo.py	no	out of scope for the .park reader
+read_park_bytes	tools/parkinfo.py	no	out of scope for the .park reader
+clean_name	tools/parkinfo.py	no	out of scope for the .park reader
+is_placeholder	tools/parkinfo.py	no	out of scope for the .park reader
+alnum	tools/parkinfo.py	no	out of scope for the .park reader
+slug_parts	tools/parkinfo.py	no	out of scope for the .park reader
+title_case	tools/parkinfo.py	no	out of scope for the .park reader
+archive_title	tools/parkinfo.py	no	out of scope for the .park reader
+icon_title	tools/parkinfo.py	no	out of scope for the .park reader
+fallback_name	tools/parkinfo.py	no	out of scope for the .park reader
+download_authors	tools/parkinfo.py	no	out of scope for the .park reader
+display_name	tools/parkinfo.py	no	out of scope for the .park reader
+parse_entities_vehicle_count	tools/parkinfo.py	yes	vehicles::first_group
+parse_vehicles	tools/parkinfo.py	yes	vehicles::parse
+ride_type_name	tools/parkinfo.py	yes	rides::type_name
+parse_rides	tools/parkinfo.py	yes	rides::parse/read_ride
+track_rides	tools/parkinfo.py	yes	tiles::tracks
+track_pieces	tools/parkinfo.py	yes	tiles::tracks
+large_scenery_pieces	tools/parkinfo.py	yes	tiles::tracks
+parse_preview	tools/parkinfo.py	yes	sections::preview
+report	tools/parkinfo.py	yes	report::build; pluginStorage lengths via plugin_json
+main	tools/parkinfo.py	no	out of scope for the .park reader
+park_entry	tools/parkinfo.py	no	out of scope for the .park reader
+scan_folder	tools/parkinfo.py	no	out of scope for the .park reader
+<module>	tools/parkinfo.py	partial	tables carried: OBJ_TYPES, TILE_TYPES, ENTITY_TYPES, CHUNK_NAMES, SHIPPED_PREFIXES, RIDE_TYPE_NAMES; not carried: RIDE_STATUS, RIDE_FLAGS (unused), PARK_MAGIC/extension/junk tables (out of scope), imports nedesigns

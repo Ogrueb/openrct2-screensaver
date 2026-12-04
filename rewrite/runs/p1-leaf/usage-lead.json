@@ -1,0 +1,33 @@
+{
+ "since": "2026-12-04T06:43:00Z",
+ "until": null,
+ "source": "session history",
+ "lead_metered": true,
+ "messages_counted": 41,
+ "models": {
+  "claude-opus-5-5": {
+   "input_tokens": 82,
+   "cache_creation_input_tokens": 173096,
+   "cache_read_input_tokens": 5626653,
+   "output_tokens": 641,
+   "cache_write_5m_tokens": 0,
+   "cache_write_1h_tokens": 173096,
+   "messages": 41,
+   "cost_usd": 2.523247,
+   "tokens_total": 5800472
+  }
+ },
+ "total": {
+  "input_tokens": 82,
+  "cache_creation_input_tokens": 173096,
+  "cache_read_input_tokens": 5626653,
+  "output_tokens": 641,
+  "cache_write_5m_tokens": 0,
+  "cache_write_1h_tokens": 173096,
+  "messages": 41,
+  "cost_usd": 2.523247,
+  "tokens_total": 5800472
+ },
+ "cost_usd": 2.523247,
+ "unpriced_models": {}
+}
