@@ -3,8 +3,8 @@
 What is done, what is being worked on now, and what comes next, in the owner's order
 (2026-10-28, with the configurable generator added before Release on 2026-10-29; its wiring
 to the settings UI started 2026-10-31, ahead of the wrapper). Last rebuilt 2026-10-30, updated
-2026-11-16 (v0.4.0 prepared; nothing is in progress, all open work is under "Potential
-enhancements"). Problems in parks or other people's content that the project does not fix are in
+2026-12-04 (the Python tools rewritten in Rust and v0.5.0 published; nothing is in progress, all open
+work is under "Small open items" and "Potential enhancements"). Problems in parks or other people's content that the project does not fix are in
 `docs/known-issues.md`; the decisions behind each piece are in `CLAUDE.md`.
 
 ## At a glance
@@ -24,6 +24,7 @@ enhancements"). Problems in parks or other people's content that the project doe
 | 8 | OpenRCT2 v0.5.7 | Done (2026-11-15, PR #49): the patches moved over from v0.5.6 unchanged |
 | 9 | Park gallery | Done (2026-11-15 to 11-16, PRs #48, #51-#57; `docs/park-gallery.md`): a grid view, preview renders and gallery folders in the Load window (patches 0021-0023, standalone on stock OpenRCT2), the gallery in the plugin API (0024) and the editor's gallery pane for Add park and New playlist; passed the owner's test 2026-11-16 |
 | 7 | Standalone tool builds (settings page, drawing page) | Dropped (owner, 2026-11-16): the settings page is a legacy tool, kept in the source archive without new features |
+| R | Rust rewrite of the Python tools (`rewrite/`) | Done (2026-12-04, PRs #59-#68): two pilots priced it, the generator ships as `rct` since v0.5.0, the Python stays as a fallback and as the checks' reference |
 | L | Basic Linux support | Done (2026-11-03 to 11-05), shipped as a beta AppImage in v0.2.0 |
 
 ## Done recently, with the decisions made on the way
@@ -65,6 +66,26 @@ give way to the shipped `rct` (owner, 2026-12-04). The release build applies 000
   (`fix_ui_palette`, `--keep-palette`) and the plugin's fade through a black window around the
   stock engine's park loads. The plugin still plays on a stock engine (autostart, toolbox items,
   the window editor), with cuts between parks; patch 0001 handles the palette.
+
+### Rust rewrite of the Python tools (done, 2026-12-04)
+
+Owner, 2026-12-04, after SC4D's lead/worker rewrite method (`rewrite/README.md`): measure what porting the
+tools to Rust costs, then port them if it is worth it. Lean `claude -p` workers port Python units, judged only
+by `rewrite/check/` (the Python as the oracle).
+
+- Pilots: the method's set-up (PR #59), p1-leaf, the zstd decoder and `.park` reader (PR #60, $4.32), and p2-spots,
+  the scoring stage (PR #61, $5.26, $2.73 of it building the check). `rewrite/estimate.md` sized the whole
+  rewrite at $80-200, likely $125.
+- The rewrite (PRs #62-#66, five worker runs, `rewrite/runs/full-a` to `full-e`; workers $33.51, the lead not
+  metered): every ported tool joined in one program, `rct`, with a Windows port; the engine workflow builds it and
+  every engine build ships it in `<data>/screensaver` (patch 0020 runs it). On the owner's PC, `rct` and the Python
+  built the 10 example parks side by side with identical park files and scripts (12 s against 193 s), and the
+  owner's in-game Build test passed.
+- Owner, 2026-12-04: releases ship the Rust binaries; the Python tools stay as a fallback and as the checks'
+  reference (PR #67). `settings.py` was left out (it retires instead; porting it was estimated at $10-20).
+- A thorough test (PR #68, `rewrite/check/wide.py` on parks outside the suites, also as shipped) fixed two
+  bugs: a missing file's error now names it, and `grid` views no longer fail under the `circuit` route.
+- Shipped in v0.5.0 (above).
 
 ### 5. Wire the generator scripts to the settings UI (done, 2026-10-31 to 11-02)
 
@@ -193,6 +214,11 @@ name, so they cannot be switched on separately. "Animated vandalism repairing" (
 Mission Tropico) ships no code, so it cannot run.
 
 ### Small open items
+
+- Known gaps from v0.5.0 (`docs/releases/v0.5.0.md`): a loose copy of `rct` away from its data folder
+  (`tools/data` and `parks` beside it) still builds but silently leaves out the builders' names for captions and
+  the shipped per-park settings; it should find its data or say what is missing. On Linux, a park whose file
+  name is not valid UTF-8 stops New playlist (the Python did the same).
 
 - More sample parks from the owner as they come; park credits stay playlist data (`author =`).
   The New Element Designs crawl is done (2026-10-30): `tools/nedesigns.py` gives imported and
@@ -543,7 +569,7 @@ owner saw on 2026-10-30. `perf/soak.toml` is ready: `full` (9 h) first, then `no
 
 The screensaver mode now makes, builds, imports and exports playlists and sets every generator option,
 per playlist and per park, including RCT2 saves, loose objects and the parks' event settings (PRs #42-#48),
-and the engine build carries the generator with a Python on Windows. The thread "Weigh keeping the external
+and the engine build carries the generator (with a Python on Windows until v0.5.0, the Rust program `rct` since). The thread "Weigh keeping the external
 Generator as a fallback" (evaluation 2026-11-14, reassessed 2026-11-15 after PRs #46-#49) found the settings
 page cheap to keep (about 5,100 lines nothing else depends on, nothing in the engine download, no follow-up
 changes in the last four feature PRs) but no longer the way users should make playlists. So:
