@@ -19,3 +19,4 @@ pipeline = { path = "../pipeline" }
 imports = { path = "../imports" }
 livetasks = { path = "../livetasks" }
 renders = { path = "../renders" }
+perftools = { path = "../perftools" }

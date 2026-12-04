@@ -4,6 +4,7 @@
 //! then the report).
 
 pub mod analysis;
+pub mod entry;
 pub mod error;
 pub mod generator;
 pub mod ini;

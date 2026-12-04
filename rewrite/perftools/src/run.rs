@@ -58,8 +58,7 @@ pub struct RunInfo {
 }
 
 fn iso_now() -> String {
-    let (y, mo, d, h, mi, s) = clock::civil(clock::now_secs());
-    format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}")
+    parkdata::localtime::iso_now()
 }
 
 /// A value with its object keys in order, as `json.dumps(sort_keys=True)` writes them.

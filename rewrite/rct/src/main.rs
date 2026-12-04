@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 const TOOLS: &[&str] = &[
     "bakelive", "bundle", "cameralog", "districts", "drawviews", "importparks", "mkframe", "mkicons", "mkmenuicon",
-    "mksequence", "nedesigns", "parkinfo", "renderviews", "ridesurvey", "tomlwrite", "unzstd", "viewstability",
+    "mksequence", "nedesigns", "parkinfo", "perfreport", "perfrun", "renderviews", "ridesurvey", "tomlwrite", "unzstd", "viewstability",
 ];
 
 fn unzstd(args: &[String]) -> ExitCode {
@@ -39,6 +39,7 @@ fn main() -> ExitCode {
         "mksequence" | "bakelive" => livetasks::entry::main_args(argv),
         "importparks" | "bundle" => imports::entry::main_args(argv),
         "renderviews" | "drawviews" => renders::entry::main_args(argv),
+        "perfreport" | "perfrun" => perftools::entry::main_args(argv),
         "unzstd" => unzstd(&argv[1..]),
         _ => {
             eprintln!("usage: rct <tool> <args...>\ntools: {}", TOOLS.join(", "));

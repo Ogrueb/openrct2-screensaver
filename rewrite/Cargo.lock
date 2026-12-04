@@ -522,6 +522,7 @@ dependencies = [
  "livetasks",
  "parkdata",
  "parkread",
+ "perftools",
  "pipeline",
  "renders",
  "textkit",
