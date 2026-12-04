@@ -1,6 +1,7 @@
 //! The caption frames and textures: mouldings, mat, velvets and the Aero and Canvas pieces as PNG files.
 #![forbid(unsafe_code)]
 
+pub mod entry;
 pub mod mt;
 pub mod moulding;
 pub mod noise;

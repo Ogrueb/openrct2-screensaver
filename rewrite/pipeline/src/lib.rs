@@ -7,6 +7,7 @@
 //! keeps as module state: the New Element Designs catalogue and the profiles' spots and shows).
 #![forbid(unsafe_code)]
 
+pub mod entry;
 pub mod assets;
 pub mod build;
 pub mod build_cli;

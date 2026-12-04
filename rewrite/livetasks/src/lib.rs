@@ -3,6 +3,7 @@
 //! gallery's details; plus the `bakelive` tool.
 #![forbid(unsafe_code)]
 
+pub mod entry;
 pub mod bakelive;
 pub mod clock;
 pub mod cli;

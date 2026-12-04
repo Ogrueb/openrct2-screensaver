@@ -379,6 +379,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "rct"
+version = "0.1.0"
+dependencies = [
+ "frames",
+ "icons",
+ "imports",
+ "livetasks",
+ "parkdata",
+ "parkread",
+ "pipeline",
+ "renders",
+ "textkit",
+ "viewgen",
+]
+
+[[package]]
 name = "rctcall"
 version = "0.1.0"
 dependencies = [

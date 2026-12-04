@@ -1,6 +1,7 @@
 //! Icon drawing for the screensaver mode's controls bar and the main menu's button.
 #![forbid(unsafe_code)]
 
+pub mod entry;
 pub mod cli;
 pub mod menu;
 pub mod png;

@@ -2,6 +2,7 @@
 //! page where views are drawn as boxes on renders of each park).
 #![forbid(unsafe_code)]
 
+pub mod entry;
 pub mod contact;
 pub mod draw;
 pub mod drawn;
