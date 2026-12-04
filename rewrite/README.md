@@ -21,7 +21,8 @@ merges.
 | `tools/coverage_size.py` | Joins a worker's coverage list to `pysize.py`: lines by yes / partial / no. |
 | `check/` | The check: protocol, oracle, runner, generated inputs (`check/README.md`). |
 | `runs/<run>/` | One run: briefs (`lean/`), the workers' attempts, coverage and notes, usage and the run note. |
-| `<run>/` | The run's Rust crate (`p1-leaf/`: package `parkread`). |
+| `<run>/` | The run's Rust crate (`p1-leaf/`: package `parkread`; `p2-spots/`: package `spots`, the view generator's scoring stage). |
+| `estimate.md` | The full-rewrite cost estimate from both runs. |
 
 ## Differences from SC4D's setup
 

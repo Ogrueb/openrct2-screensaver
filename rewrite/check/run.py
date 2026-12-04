@@ -148,6 +148,7 @@ def judge(exp, got, req=None):
 
 # Suite `spots` (protocol.md "Suite spots"): floats within a relative tolerance, candidates matched by
 # their spot, and a different pick passing when it was a near-tie (owner, 2026-12-04).
+FORGIVEN = {"borderline": 0, "near-tie": 0}  # how often the spots judge used its leeway
 TOL = 0.01      # relative, for scores, fills and shares
 COORD = 0.01    # tiles, for spot and aim x, y (world units / 100 for z)
 
@@ -201,7 +202,9 @@ def judge_spots(exp, got, req):
                     best = i
                     break
             if best is None:
-                if not borderline(c, opts):
+                if borderline(c, opts):
+                    FORGIVEN["borderline"] += 1
+                else:
                     unmatched.append(c)
                 continue
             d = g_list.pop(best)
@@ -214,7 +217,9 @@ def judge_spots(exp, got, req):
         for c in unmatched:
             out.append(f"levels[{zoom}]: missing candidate {short(c)}")
         for d in g_list:
-            if not (isinstance(d, dict) and "spotScore" in d and "fill" in d and borderline(d, opts)):
+            if isinstance(d, dict) and "spotScore" in d and "fill" in d and borderline(d, opts):
+                FORGIVEN["borderline"] += 1
+            else:
                 out.append(f"levels[{zoom}]: unexpected candidate {short(d)}")
     picks = got.get("picks")
     if not isinstance(picks, list):
@@ -233,6 +238,8 @@ def judge_spots(exp, got, req):
             # tolerance and the two winners rank within it; the picks after it are not compared.
             if not (e["lead"] is not None and e["lead"] <= 1 + TOL and isinstance(g, dict) and close(e["rank"], g.get("rank"))):
                 out.append(f"picks[{i}]: expected {short(e)}, got {short(g)}")
+            else:
+                FORGIVEN["near-tie"] += 1
             return out
         bad = [m for m in ("rank", "holdScore") if not close(e[m], g.get(m))]
         if e["lead"] is not None and not close(e["lead"], g.get("lead")):
@@ -307,6 +314,8 @@ def main(argv):
         else:
             passed += 1
     driver.stop()
+    if suite == "spots":
+        print(f"spots leeway used: {FORGIVEN['borderline']} borderline candidates, {FORGIVEN['near-tie']} near-tie picks")
     secs = time.time() - t0
     if arg(argv, "--log"):
         log = Path(arg(argv, "--log"))
