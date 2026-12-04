@@ -1,0 +1,23 @@
+py_function	file	used	note
+key	tools/tomlwrite.py	yes	tomlwrite.rs
+string	tools/tomlwrite.py	yes	tomlwrite.rs
+value	tools/tomlwrite.py	yes	tomlwrite.rs
+flat	tools/tomlwrite.py	yes	tomlwrite.rs
+table_list	tools/tomlwrite.py	yes	tomlwrite.rs
+inline_list	tools/tomlwrite.py	yes	tomlwrite.rs
+table	tools/tomlwrite.py	yes	tomlwrite.rs
+dumps	tools/tomlwrite.py	yes	tomlwrite::dumps
+_Doc	tools/tomlwrite.py	yes	Doc struct (byte offsets)
+_nest	tools/tomlwrite.py	yes	nest
+patch	tools/tomlwrite.py	yes	tomlwrite::patch (Result<Option<String>>)
+main	tools/tomlwrite.py	yes	CLI in src/bin/textkit-cli.rs
+<module>	tools/tomlwrite.py	yes	constants in the modules
+values	tools/cameralog.py	yes	cameralog::values
+read	tools/cameralog.py	yes	cameralog::read
+analyse	tools/cameralog.py	yes	cameralog::analyse
+triggers	tools/cameralog.py	yes	cameralog::triggers
+period	tools/cameralog.py	yes	cameralog::period
+print_triggers	tools/cameralog.py	yes	cameralog::print_triggers
+sec	tools/cameralog.py	yes	cameralog::sec
+main	tools/cameralog.py	yes	CLI in src/bin/textkit-cli.rs
+<module>	tools/cameralog.py	yes	constants in the modules

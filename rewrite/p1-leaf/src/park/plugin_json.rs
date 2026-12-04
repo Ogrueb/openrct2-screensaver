@@ -218,10 +218,10 @@ impl Parser<'_> {
     }
 
     /// Members as key to serialized value length; a repeated key keeps its last value.
-    fn object(&mut self, depth: usize) -> Option<HashMap<Units, usize>> {
+    fn object(&mut self, depth: usize) -> Option<Members> {
         self.pos += 1;
         self.skip_space();
-        let mut members = HashMap::new();
+        let mut members = Members::default();
         if self.peek()? == b'}' {
             self.pos += 1;
             return Some(members);
@@ -253,9 +253,28 @@ impl Parser<'_> {
     }
 }
 
-fn object_len(members: &HashMap<Units, usize>) -> usize {
-    let pairs: usize = members.iter().map(|(key, len)| escaped_len(key) + 2 + len).sum();
-    2 + pairs + 2 * members.len().saturating_sub(1)
+fn object_len(members: &Members) -> usize {
+    let pairs: usize = members.entries.iter().map(|(key, len)| escaped_len(key) + 2 + len).sum();
+    2 + pairs + 2 * members.entries.len().saturating_sub(1)
+}
+
+/// Members of an object in order of first appearance, a repeated key keeping its last value.
+#[derive(Default)]
+struct Members {
+    entries: Vec<(Units, usize)>,
+    index: HashMap<Units, usize>,
+}
+
+impl Members {
+    fn insert(&mut self, key: Units, len: usize) {
+        match self.index.get(&key) {
+            Some(&at) => self.entries[at].1 = len,
+            None => {
+                self.index.insert(key.clone(), self.entries.len());
+                self.entries.push((key, len));
+            }
+        }
+    }
 }
 
 /// Serialized length of each top-level member of a JSON object, or `None` when the text is not
@@ -271,7 +290,7 @@ pub fn member_lengths(text: &str) -> Option<Vec<(String, usize)>> {
     if parser.pos != parser.text.len() {
         return None;
     }
-    Some(members.into_iter().map(|(key, len)| (String::from_utf16_lossy(&key), len)).collect())
+    Some(members.entries.into_iter().map(|(key, len)| (String::from_utf16_lossy(&key), len)).collect())
 }
 
 #[cfg(test)]

@@ -1,0 +1,85 @@
+py_function	file	used	note
+openrct2_dir	tools/userdata.py	yes	
+home	tools/userdata.py	yes	
+playlists	tools/userdata.py	yes	
+parks	tools/userdata.py	yes	
+clear_build	tools/userdata.py	yes	
+<module>	tools/userdata.py	yes	LIVE_BUILD constant in userdata.rs
+folder	tools/livefile.py	yes	
+file_name	tools/livefile.py	yes	
+path	tools/livefile.py	yes	
+baked_path	tools/livefile.py	yes	
+read	tools/livefile.py	yes	
+baked_until	tools/livefile.py	yes	
+mark_baked	tools/livefile.py	yes	
+same_file	tools/livefile.py	yes	
+for_playlist	tools/livefile.py	yes	
+summary	tools/livefile.py	yes	
+list_all	tools/livefile.py	yes	
+<module>	tools/livefile.py	yes	module doc only
+tiles	tools/profiles.py	yes	
+load	tools/profiles.py	yes	
+read_folder	tools/profiles.py	yes	
+definitions	tools/profiles.py	yes	
+find	tools/profiles.py	yes	
+companion_settings	tools/profiles.py	yes	
+apply	tools/profiles.py	yes	
+change_data	tools/profiles.py	yes	
+slug	tools/profiles.py	yes	
+new_stem	tools/profiles.py	yes	
+change	tools/profiles.py	yes	library only (closure write); no driver case
+<module>	tools/profiles.py	yes	EXTRAS, PROFILE_ORDER, profile_dir
+is_junk	tools/companions.py	yes	
+find	tools/companions.py	yes	
+is_utility	tools/companions.py	yes	
+metadata	tools/companions.py	yes	
+version_key	tools/companions.py	yes	
+storage_keys	tools/companions.py	yes	
+has_data	tools/companions.py	yes	
+advancedtrack_live	tools/companions.py	yes	
+advancedtrack_has_live	tools/companions.py	yes	
+library	tools/companions.py	yes	
+complete	tools/companions.py	yes	
+show_action	tools/companions.py	yes	
+animator_spots	tools/companions.py	yes	
+advancedtrack_spots	tools/companions.py	yes	
+animationservice_ticks	tools/companions.py	yes	
+animationservice_spots	tools/companions.py	yes	
+levis_delay	tools/companions.py	yes	
+levis_spots	tools/companions.py	yes	
+merge_spots	tools/companions.py	yes	
+centre	tools/companions.py	yes	
+animation_spots	tools/companions.py	yes	
+box	tools/companions.py	yes	
+find_show	tools/companions.py	yes	
+slug	tools/companions.py	yes	
+build	tools/companions.py	yes	
+<module>	tools/companions.py	yes	SPOTS/SHOWS became Definitions (loaded lazily by the driver)
+norm	tools/nedesigns.py	yes	
+catalogue	tools/nedesigns.py	yes	
+suffixes	tools/nedesigns.py	yes	
+match	tools/nedesigns.py	yes	
+entry	tools/nedesigns.py	yes	
+main	tools/nedesigns.py	yes	
+<module>	tools/nedesigns.py	yes	Catalogue::shipped replaces DATA/lru_cache
+fnv1a	tools/parkinfo.py	yes	
+save	tools/parkinfo.py	yes	
+parkobj_json	tools/parkinfo.py	yes	
+is_junk	tools/parkinfo.py	yes	
+Archive	tools/parkinfo.py	yes	
+latest	tools/parkinfo.py	yes	
+read_park_bytes	tools/parkinfo.py	yes	
+clean_name	tools/parkinfo.py	yes	
+is_placeholder	tools/parkinfo.py	yes	
+alnum	tools/parkinfo.py	yes	
+slug_parts	tools/parkinfo.py	yes	
+title_case	tools/parkinfo.py	yes	
+archive_title	tools/parkinfo.py	yes	
+icon_title	tools/parkinfo.py	yes	
+fallback_name	tools/parkinfo.py	yes	
+download_authors	tools/parkinfo.py	yes	
+display_name	tools/parkinfo.py	yes	
+main	tools/parkinfo.py	yes	
+park_entry	tools/parkinfo.py	yes	
+scan_folder	tools/parkinfo.py	yes	
+<module>	tools/parkinfo.py	partial	only the units in this part; main guard is parkdata-cli

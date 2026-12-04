@@ -4,3 +4,5 @@ perf/local/
 node_modules/
 ExampleParks/*
 !ExampleParks/README.md
+rewrite/target/
+rewrite/*/target/

@@ -1,0 +1,8 @@
+[package]
+name = "rctcall"
+version = "0.1.0"
+edition = "2021"
+description = "The driver side of the rewrite's call suites: the JSON-lines loop and tagged values (rewrite/check/protocol.md)."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }

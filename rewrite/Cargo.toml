@@ -1,0 +1,6 @@
+[workspace]
+resolver = "2"
+members = ["p1-leaf", "p2-spots", "rctcall", "textkit", "parkdata"]
+
+[profile.release]
+debug = false
