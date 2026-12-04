@@ -189,7 +189,17 @@ Standard error is not compared.
 ### Comparison
 
 Numbers by value: integers exactly, a float against any number within 1% relative (1e-9 absolute near zero);
-values that are Unix times (1.5e9-2.5e9 seconds, 1.5e12-2.5e12 milliseconds) within a week. Strings exactly;
+values that are Unix times (1.5e9-2.5e9 seconds, 1.5e12-2.5e12 milliseconds, 1.5e18-2.5e18 nanoseconds) within a week. Strings exactly;
 lists item by item; dicts by the same keys (no extra members); sets in any order; bytes by their canonical form
 (a gzip stream by its contents, a .park file by its header less the compressed size and checksum and its body
 uncompressed, a PNG by its header, palette and unfiltered pixels).
+Since batch B and C: date-times written as ISO 8601 text (`2026-12-04T10:14:51`) within a week; an expected
+`{"__ref__": name}` (park data passed by reference, echoed in an answer) is not compared; PNG files by pixels (every
+channel within 2, at most 0.05% of values further off); zip files member by member, each member as a file is; a suite
+may list JSON members a port writes its own way (`FILE_IGNORE`, e.g. generator.json's `python` and `script`).
+
+### Arguments
+
+`args` follow the function's parameters in order, defaults filled in. A `*args` parameter is one list and a
+`**kwargs` parameter one object, in their places. A case whose `refs` member is present passes large park data as
+`{"__ref__": name}`; the suite file says how to rebuild each name from `refs` (gen.py `REFS`, `resolve_ref`).

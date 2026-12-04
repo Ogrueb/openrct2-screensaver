@@ -15,13 +15,14 @@ A suite is rewrite/check/suites/NAME.py (protocol.md "Call suites"). It defines
   tools/tests modules, rec.refs(mapping) names large values (id -> name) that cases carry as {"__ref__": name}.
 - CLI (optional): command-line cases, each {"id", "tool", "argv", "files"?, "env"?, "stdin"?, "compare"?, "setup"?}.
   setup: steps ({"tool", "argv", "may_fail"?}, or {"write": {path: text}}) run on the Python before recording; the files they leave become the
-  case's files (so a port is judged on the last command alone).
+  case's files (so a port is judged on the last command alone). pre: steps run by the implementation under test
+  (the Python when recording, the port when judged) before the command, not compared.
 - MAX_PER_FN, MAX_CASE_BYTES (larger calls are not recorded), MAX_PER_BUCKET (with rec.bucket set by the scenarios), judge(case, exp, got) (optional).
 
 Writes <data>/calls/<suite>/cases.jsonl and blobs/ (inputs: workers may read them), and
 <data>/cache/<suite>/expected.jsonl and blobs/ (answers: hidden from workers).
 """
-import contextlib, functools, hashlib, importlib, importlib.util, inspect, io, json, os, shutil, subprocess, sys
+import contextlib, fnmatch, functools, hashlib, importlib, importlib.util, inspect, io, json, os, shutil, subprocess, sys
 import tempfile, unittest
 from pathlib import Path
 
@@ -38,6 +39,7 @@ def load_suite(name):
     spec = importlib.util.spec_from_file_location(f"suite_{name}", HERE / "suites" / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    DROP[:] = getattr(mod, "DROP_FILES", [])
     return mod
 
 
@@ -51,6 +53,7 @@ def put_blob(folder, b):
 
 
 BIG_FILE = 1 << 20
+DROP = []  # a suite's DROP_FILES: globs of files neither restored nor compared (an implementation's own cache)
 
 
 def snapshot(root, blobs, limit=64 << 20, big=BIG_FILE):
@@ -70,6 +73,9 @@ own path is written $ROOT."""
         for f in sorted(files):
             p = Path(dirpath) / f
             if p.is_symlink() or p.stat().st_size > big:
+                continue
+            relf = (Path(rel) / f).as_posix() if rel != "." else f
+            if DROP and any(fnmatch.fnmatch(relf, g) for g in DROP):
                 continue
             b = p.read_bytes()
             if rootstr.encode() in b:
@@ -266,12 +272,26 @@ class Recorder:
                     if r["exit"] is not True and not step.get("may_fail"):
                         raise RuntimeError(f"setup of {case['id']} failed: {step} -> {r['stdout'][-400:]} {r['stderr'][-1500:]}")
                 case["files"] = {rel: "" if h is None else {"blob": h} for rel, h in snapshot(work / "root", self.calls_dir / "blobs", big=req["big"]).items()}
-            cmd = [sys.executable, str(ROOT / "tools" / f"{case['tool']}.py")] + req["argv"]
-            ans = run_cli_cmd(cmd, req, work, self.cache_dir / "blobs")
+            py = [sys.executable, str(ROOT / "tools" / f"{case['tool']}.py")]
+            run_pre(case, lambda tool: [sys.executable, str(ROOT / "tools" / f"{tool}.py")], req, work, self.data,
+                    self.cache_dir / "blobs")
+            ans = run_cli_cmd(py + req["argv"], req, work, self.cache_dir / "blobs")
             ans.pop("stderr")
             return ans
         finally:
             shutil.rmtree(work.parent, ignore_errors=True)
+
+
+def run_pre(case, program, req, work, data, blobs, timeout=600):
+    """A case's `pre` steps: commands run by the implementation under test before the one judged (state only that
+    implementation reads back, such as its park cache). Their output is not compared."""
+    for step in case.get("pre") or ():
+        if "write" in step:
+            for rel, text in step["write"].items():
+                (work / "root" / rel).parent.mkdir(parents=True, exist_ok=True)
+                (work / "root" / rel).write_text(fill(text, work / "root", data), encoding="utf-8")
+            continue
+        run_cli_cmd(program(step["tool"]) + [fill(a, work / "root", data) for a in step["argv"]], req, work, blobs, timeout)
 
 
 def cli_env(work, extra):

@@ -193,13 +193,14 @@ ISO_TIME = __import__("re").compile(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?
 
 
 def is_time(x):
-    """Unix times in seconds or milliseconds (written by the code from the clock): compared within a week."""
-    return 1.5e9 <= x <= 2.5e9 or 1.5e12 <= x <= 2.5e12
+    """Unix times in seconds, milliseconds or nanoseconds (written by the code from the clock, or a file's time):
+    compared within a week."""
+    return 1.5e9 <= x <= 2.5e9 or 1.5e12 <= x <= 2.5e12 or 1.5e18 <= x <= 2.5e18
 
 
 def close(e, g, tol=TOL):
     if is_time(e) and is_time(g):
-        return abs(e - g) <= (7 * 86400 if e < 1e11 else 7 * 86400000)
+        return abs(e - g) <= 7 * 86400 * (1 if e < 1e11 else 1000 if e < 1e14 else 10 ** 9)
     if isinstance(e, int) and isinstance(g, int):
         return e == g
     if e == g:

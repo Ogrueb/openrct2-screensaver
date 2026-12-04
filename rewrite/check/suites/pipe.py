@@ -48,7 +48,10 @@ park_facts known_hashes import_one name_parks write_playlist run install_loose""
       "ridesurvey.survey", "ridesurvey.parks_of"}
 MAX_PER_FN = 40
 MAX_CASE_BYTES = 8 << 20
-FILE_IGNORE = {"*generator.json": ["python", "script"]}
+FILE_IGNORE = {"*generator.json": ["python", "script"], "*survey.json": ["seconds"]}
+# The park cache is each implementation's own (pickles in the Python, keyed on its own code; names.json is shared): not compared, and a
+# case that reads one runs the build that wrote it on the implementation under test (`pre`).
+DROP_FILES = ["*.pkl", "*park-cache/code.txt", "cache/code.txt"]
 
 PARKS = {
     "canary": "$DATA/parks/201022-rct2-collabo-canary_mines.park",
@@ -206,7 +209,10 @@ CLI = [
     {"id": "cli/build-tiny-stock", "tool": "mksequence", "argv": ["$ROOT/tiny.toml", "-o", "$ROOT/out", "--layout", "stock",
      "--set", "count=4", "--set", "pan=0.3", "--ignore-profiles", "--seed", "3"], "files": _files_tiny},
     {"id": "cli/build-cached", "tool": "mksequence", "argv": ["$ROOT/small.toml", "-o", "$ROOT/out", "--cache", "$ROOT/cache"],
-     "files": _files_small, "setup": [_mk("$ROOT/small.toml", "-o", "$ROOT/out", "--cache", "$ROOT/cache", "--ignore-edits")]},
+     "files": _files_small, "pre": [_mk("$ROOT/small.toml", "-o", "$ROOT/out", "--cache", "$ROOT/cache", "--ignore-edits")]},
+    {"id": "cli/live-build-cached", "tool": "mksequence", "argv": ["--live-build", "Pipe Small", "--user-dir", "$ROOT/user"],
+     "files": _files_small, "setup": [_install],
+     "pre": [_mk("--live-build", "Pipe Small", "--user-dir", "$ROOT/user"), _live]},
     {"id": "cli/build-missing", "tool": "mksequence", "argv": ["$ROOT/missing.toml", "-o", "$ROOT/out"]},
     {"id": "cli/build-bad-park", "tool": "mksequence", "argv": ["$ROOT/bad.toml", "-o", "$ROOT/out"],
      "files": {"bad.toml": 'name = "Bad"\n\n[[park]]\nfile = "nothing.park"\n\n[[park]]\nfile = "' + PARKS["canary"] + '"\n'}},

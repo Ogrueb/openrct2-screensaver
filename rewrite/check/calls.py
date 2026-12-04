@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from common import ROOT, data_dir  # noqa: E402
 import tagged  # noqa: E402
-from record import ENV_KEYS, load_suite, prepare_cli, run_cli_cmd, snapshot, subst  # noqa: E402
+from record import ENV_KEYS, load_suite, prepare_cli, run_cli_cmd, run_pre, snapshot, subst  # noqa: E402
 from run import Driver, arg  # noqa: E402
 
 NUM = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
@@ -47,6 +47,19 @@ def compare_files(exp, got, exp_blobs, got_blobs, out, path="files"):
             return
 
 
+ZIP_ROOT = re.compile(rb"(?:/[\w.-]+)+?/w\d*/root")  # a scratch folder's path inside a zip member (record.py, calls.py)
+
+
+def drop_keys(v, keys):
+    if isinstance(v, dict):
+        for k in keys:
+            v.pop(k, None)
+        v = v.values()
+    if isinstance(v, (list, type({}.values()))):
+        for x in v:
+            drop_keys(x, keys)
+
+
 def zip_members(b):
     import io, zipfile
     with zipfile.ZipFile(io.BytesIO(b)) as z:
@@ -71,7 +84,7 @@ def compare_bytes(rel, e, g, label, out):
             out.append((label + ".members", list(em)[:12], list(gm)[:12]))
         for name in em:
             if name in gm and em[name] != gm[name]:
-                compare_bytes(name, em[name], gm[name], f"{label}!{name}", out)
+                compare_bytes(name, ZIP_ROOT.sub(b"$ROOT", em[name]), ZIP_ROOT.sub(b"$ROOT", gm[name]), f"{label}!{name}", out)
         return
     try:
         e.decode("utf-8"), g.decode("utf-8")
@@ -84,12 +97,9 @@ def compare_bytes(rel, e, g, label, out):
     except ValueError:
         ej = gj = None
     if ej is not None and gj is not None:
-        for pat, keys in IGNORE.items():  # (a suite's FILE_IGNORE: members a port writes its own way)
+        for pat, keys in IGNORE.items():  # (a suite's FILE_IGNORE: members a port writes its own way, at any depth)
             if fnmatch.fnmatch(rel, pat):
-                for k in keys:
-                    for d in (ej, gj):
-                        if isinstance(d, dict):
-                            d.pop(k, None)
+                drop_keys(ej, keys), drop_keys(gj, keys)
         tagged.same(ej, gj, label, out)
     else:
         text_diff(e.decode("utf-8", "replace"), g.decode("utf-8", "replace"), label, out)
@@ -207,6 +217,7 @@ def main(argv):
         work = scratch / f"w{n}"
         if case.get("kind") == "cli":
             req = prepare_cli(case, work, data, calls_dir / "blobs")
+            run_pre(case, lambda tool: cli + [tool], req, work, data, got_blobs, timeout)
             ans = run_cli_cmd(cli + [case["tool"]] + req["argv"], req, work, got_blobs, timeout)
             diffs = []
             if ans["exit"] != exp["exit"]:
