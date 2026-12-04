@@ -477,7 +477,9 @@ and the overlay finds its fonts under any distribution's font folders (patch 001
 Installing has a Linux section. In-depth performance testing was left out (owner: the patches leave
 the performance-sensitive engine code alone). Not tested, known limits: X11/XWayland, sound, scale
 factor 2.0 (1.5 passed). Left open: XScreenSaver hosting (the mode does not draw into a window it is
-handed) and anything for macOS (no engine build; only the Python tools run there).
+handed) and anything for macOS (no engine build; only the Python tools run there). The Rust rewrite (v0.5.0) changes
+little here: `rct` resolves the macOS user folder and could be built for macOS, so the generator would need no
+Python, but the mode still needs a patched engine build for macOS (a workflow job, signing) and a Mac to test on.
 
 OpenRCT2 ships official Linux and macOS builds, and most of this project is already portable:
 the generator resolves the user folder on all three systems (`tools/userdata.py`: XDG config on
@@ -583,8 +585,11 @@ changes in the last four feature PRs) but no longer the way users should make pl
   SmartScreen checks on unsigned builds; owner 2026-10-27 and 2026-10-31) are dropped: the game's own builds
   need no Python install on Windows.
 - The drawing page stays either way (owner, 2026-11-10).
-- Remove the settings page once the park library is in the game. Before that, either `tools/drawviews.py`
-  on its own gets the show camera editor, or a show's camera becomes a hand edit of the park's profile.
+- Remove the settings page once the park library is in the game. The park library is in the game since v0.4.0
+  (the gallery pane, `docs/park-gallery.md`; owner, 2026-12-04), so what is left is what only the page still
+  covers: a show's camera editor (either `tools/drawviews.py` on its own gets it, or a show's camera becomes a
+  hand edit of the park's profile), macOS (see "Linux and macOS support"), the stock engine, renders and the
+  contact sheet, and backups.
 
 ### Live view editor in the screensaver mode (owner, 2026-11-02)
 
@@ -610,7 +615,7 @@ images), and the editor gets a Parks panel with search, the settings page's filt
 views) and "in playlist" ticks, with a New playlist from the ticked parks. The plugin's files API reads only
 `screensaver/live`, so the listing has to come from the generator, as a task the engine starts like a
 build. Estimate two to three days.
-Since 2026-11-16 the park gallery pane (`docs/park-gallery.md`) covers picking parks with pictures and
+Done in v0.4.0 in the gallery's form (owner, 2026-12-04: the park library is in the game). Since 2026-11-16 the park gallery pane (`docs/park-gallery.md`) covers picking parks with pictures and
 filters. Search in it is parked (owner, 2026-11-16): it would need another engine patch, not worth its
 weight for now.
 
