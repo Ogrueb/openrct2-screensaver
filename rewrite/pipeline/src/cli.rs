@@ -150,12 +150,12 @@ impl Parsed {
 
     /// An `Int`-typed option, validated when the line was read.
     pub fn int(&self, dest: &str) -> Option<i64> {
-        self.text(dest).and_then(|t| python_int(t))
+        self.text(dest).and_then(python_int)
     }
 
     /// A `Float`-typed option, validated when the line was read.
     pub fn float(&self, dest: &str) -> Option<f64> {
-        self.text(dest).and_then(|t| python_float(t))
+        self.text(dest).and_then(python_float)
     }
 }
 
@@ -450,4 +450,55 @@ fn quote(text: &str) -> String {
 pub fn finish(to: &mut dyn Write, text: &str, status: i32) -> i32 {
     let _ = write!(to, "{text}");
     status
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn words(items: &[&str]) -> Vec<String> {
+        items.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    fn spec() -> Spec {
+        Spec::new("x.py", "A tool.")
+            .option(Arg::value(&["-o", "--out"], "out", "OUT").default("here"))
+            .option(Arg::value(&["--runs"], "runs", "RUNS").typed(Type::Int))
+            .option(Arg::append(&["--set"], "set", "OPTION=VALUE"))
+            .option(Arg::flag(&["--no-fill"], "no_fill"))
+            .positional("parks", Nargs::OneOrMore, "parks")
+    }
+
+    #[test]
+    fn options_and_words_are_read() {
+        let Outcome::Run(p) = spec().parse(&words(&["a", "--set", "k=1", "--set=j=2", "-ofoo", "--no-f", "b", "--runs", "-3"])) else {
+            panic!("a line that parses")
+        };
+        assert_eq!(p.positionals(), ["a", "b"]);
+        assert_eq!(p.list("set"), ["k=1", "j=2"]);
+        assert_eq!(p.text("out"), Some("foo"));
+        assert_eq!(p.int("runs"), Some(-3));
+        assert!(p.flag("no_fill"));
+    }
+
+    #[test]
+    fn mistakes_give_usage_errors() {
+        for line in [&["--runs", "x", "a"][..], &[], &["a", "--nope"], &["a", "-o"]] {
+            assert!(matches!(spec().parse(&words(line)), Outcome::Usage(_)));
+        }
+    }
+
+    #[test]
+    fn python_numbers() {
+        assert_eq!(python_int(" 1_000 "), Some(1000));
+        assert_eq!(python_int("1__0"), None);
+        assert_eq!(python_float("1e3"), Some(1000.0));
+        assert_eq!(python_float("abc"), None);
+    }
+
+    #[test]
+    fn usage_wraps_like_argparse() {
+        let text = spec().usage();
+        assert!(text.starts_with("usage: x.py [-h] [-o OUT] [--runs RUNS] [--set OPTION=VALUE] [--no-fill]"));
+    }
 }

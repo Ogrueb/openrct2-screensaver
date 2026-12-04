@@ -35,7 +35,6 @@ const CHUNK_TILES: u32 = 0x30;
 const CHUNK_PARK: u32 = 6;
 const CHUNK_STORAGE: u32 = 0x38;
 const GRID: i64 = 1001;
-const HIDDEN: u8 = 0x30;
 const LAST_OF_TILE: u8 = 0x80;
 const KIND_TRACK: u8 = 2;
 
@@ -90,10 +89,6 @@ fn all_track(park: &ParkFile) -> Result<Track> {
         }
     }
     Ok(track)
-}
-
-fn is_hidden_flag(flags: u8) -> bool {
-    flags & HIDDEN != 0
 }
 
 fn levels_of(pool: &Pool) -> Levels {
@@ -688,7 +683,6 @@ pub fn resolve_park(entry_in: &Table, index: usize, cx: &Context, out: &mut dyn 
         park_time,
         load: None,
     };
-    let _ = is_hidden_flag;
     Ok(result)
 }
 

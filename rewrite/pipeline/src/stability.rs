@@ -155,3 +155,34 @@ fn measure(parsed: &cli::Parsed, out: &mut dyn Write) -> Result<()> {
     )?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn view(x: f64, rotation: i64, overview: bool) -> View {
+        let mut v = routes::placement::blank_view();
+        (v.x, v.zoom, v.rotation) = (x, Some(0), Some(rotation));
+        v.overview = overview.then_some(true);
+        v
+    }
+
+    #[test]
+    fn close_views_are_the_same() {
+        assert!(same(&view(10.0, 1, false), &view(13.0, 1, false)));
+        assert!(!same(&view(10.0, 1, false), &view(13.5, 1, false)));
+        assert!(!same(&view(10.0, 1, false), &view(10.0, 2, false)));
+    }
+
+    #[test]
+    fn overviews_are_not_close_ups() {
+        let views = vec![view(0.0, 0, true), view(1.0, 0, false)];
+        assert_eq!(close_ups(&views).len(), 1);
+    }
+
+    #[test]
+    fn the_mean_needs_data() {
+        assert!(mean(&[]).is_err());
+        assert_eq!(mean(&[1, 2]).ok(), Some(1.5));
+    }
+}

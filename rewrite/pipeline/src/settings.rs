@@ -393,6 +393,7 @@ pub fn park_settings_profiles(park_props: Option<&Table>, defaults: &Table, park
 
 /// The animation spots and shows a park's companions offer, with their settings, for the editor's Events list;
 /// `None` when the park has neither.
+#[allow(clippy::too_many_arguments)]
 pub fn event_facts(
     defs: &Definitions,
     found: &[Companion],

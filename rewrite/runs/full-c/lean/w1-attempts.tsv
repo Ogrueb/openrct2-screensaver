@@ -1,0 +1,2 @@
+time_utc	suite	cases	passed	failed	note
+2026-12-04T11:31:56+00:00	pipe	419	419	0	first full run; RCT_SCREENSAVER_ROOT=main checkout so profile paths match

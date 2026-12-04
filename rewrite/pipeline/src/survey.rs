@@ -258,3 +258,42 @@ fn survey_all(parsed: &cli::Parsed, out: &mut dyn Write) -> Result<()> {
     writeln!(out, "wrote {} ({} parks)", out_path, results.len())?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_park_without_a_run_says_so() {
+        let found = Survey {
+            name: "Park".into(),
+            file: "p.park".into(),
+            map: (100, 120),
+            built_tiles: 5,
+            elements: 9,
+            moving_rides: 0,
+            largest_ride: 0,
+            rides: Vec::new(),
+            turned_down: Vec::new(),
+        };
+        assert_eq!(line(&found), format!("{:<40} {:>4}x{:<4} {:>6} tiles {:>7} elements {:>3} moving rides (largest {:>4})  no run", "Park", 100, 120, 5, 9, 0, 0));
+    }
+
+    #[test]
+    fn reasons_turned_down_are_counted() {
+        let mut found = Survey {
+            name: "P".into(),
+            file: "p".into(),
+            map: (1, 1),
+            built_tiles: 0,
+            elements: 0,
+            moving_rides: 0,
+            largest_ride: 0,
+            rides: Vec::new(),
+            turned_down: vec![json!({"failed": {"fill": 1, "edge": 2}}), json!({"failed": {"edge": 1}})],
+        };
+        assert!(line(&found).ends_with("no run; 2 turned down (edge 3, fill 1)"));
+        found.turned_down.clear();
+        assert!(line(&found).ends_with("no run"));
+    }
+}
