@@ -22,6 +22,18 @@ fn generator_path(user_dir: &Path) -> PathBuf {
 }
 
 /// Whether OpenRCT2 is running (a failure to look says no).
+#[cfg(windows)]
+pub fn openrct2_running() -> bool {
+    use std::os::windows::process::CommandExt;
+    std::process::Command::new("tasklist")
+        .args(["/FI", "IMAGENAME eq openrct2.exe", "/NH"])
+        .creation_flags(parkdata::process::NO_WINDOW)
+        .output()
+        .is_ok_and(|out| String::from_utf8_lossy(&out.stdout).to_lowercase().contains("openrct2.exe"))
+}
+
+/// Whether OpenRCT2 is running (a failure to look says no).
+#[cfg(not(windows))]
 pub fn openrct2_running() -> bool {
     std::process::Command::new("pgrep")
         .args(["-ix", "openrct2"])

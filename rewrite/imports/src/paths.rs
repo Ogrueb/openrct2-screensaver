@@ -50,19 +50,10 @@ pub fn sha256_file(path: &Path) -> std::io::Result<String> {
     Ok(sha256_hex(&fs::read(path)?))
 }
 
-/// `os.path.relpath(path, start)` on POSIX.
+/// `os.path.relpath(path, start)`; `path` itself where Python raises (another drive on Windows), as
+/// the callers that catch it do.
 pub fn relpath(path: &str, start: &str) -> String {
-    let (path, start) = (pytext::abspath(path), pytext::abspath(start));
-    let parts = |s: &str| s.split('/').filter(|p| !p.is_empty()).map(str::to_owned).collect::<Vec<_>>();
-    let (p, s) = (parts(&path), parts(&start));
-    let common = p.iter().zip(&s).take_while(|(a, b)| a == b).count();
-    let mut out: Vec<String> = vec!["..".to_owned(); s.len() - common];
-    out.extend(p[common..].iter().cloned());
-    if out.is_empty() {
-        ".".to_owned()
-    } else {
-        out.join("/")
-    }
+    pytext::relpath(path, start).unwrap_or_else(|| path.to_owned())
 }
 
 /// One folder of a walk: its path and the names of the files in it.

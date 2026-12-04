@@ -1,6 +1,6 @@
 //! Python's string and path behaviours that differ from Rust's standard library.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// `str.isspace` for one character: Unicode White_Space plus the separators U+001C to U+001F.
 pub fn is_space(c: char) -> bool {
@@ -22,58 +22,48 @@ pub fn is_digit_str(s: &str) -> bool {
     !s.is_empty() && s.chars().all(|c| c.is_ascii_digit() || (c.is_numeric() && !c.is_alphabetic()))
 }
 
-/// `os.path.basename`.
+/// `os.path.basename` (this platform's).
 pub fn basename(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or("")
+    crate::ospath::host::basename(path)
+}
+
+/// `os.path.dirname` (this platform's).
+pub fn dirname(path: &str) -> String {
+    crate::ospath::host::dirname(path)
 }
 
 /// `os.path.splitext`: the extension starts at the last dot, but leading dots belong to the name.
 pub fn splitext(path: &str) -> (&str, &str) {
-    let name_start = path.rfind('/').map_or(0, |i| i + 1);
-    let name = &path[name_start..];
-    let lead = name.len() - name.trim_start_matches('.').len();
-    match name[lead..].rfind('.') {
-        Some(i) => path.split_at(name_start + lead + i),
-        None => (path, ""),
-    }
+    crate::ospath::host::splitext(path)
 }
 
-/// `os.path.normpath` on a POSIX path.
+/// `os.path.normpath` (this platform's).
 pub fn normpath(path: &str) -> String {
-    if path.is_empty() {
-        return ".".into();
-    }
-    let initial = if path.starts_with("//") && !path.starts_with("///") {
-        2
-    } else {
-        usize::from(path.starts_with('/'))
-    };
-    let mut out: Vec<&str> = Vec::new();
-    for part in path.split('/') {
-        if part.is_empty() || part == "." {
-            continue;
-        }
-        if part != ".." || (initial == 0 && out.is_empty()) || out.last() == Some(&"..") {
-            out.push(part);
-        } else if !out.is_empty() {
-            out.pop();
-        }
-    }
-    let joined = format!("{}{}", "/".repeat(initial), out.join("/"));
-    if joined.is_empty() {
-        ".".into()
-    } else {
-        joined
-    }
+    crate::ospath::host::normpath(path)
 }
 
 /// `os.path.abspath`.
 pub fn abspath(path: &str) -> String {
-    if path.starts_with('/') {
-        return normpath(path);
+    crate::ospath::abspath(path)
+}
+
+/// `os.path.relpath(path, start)` (this platform's); `None` where Python raises ValueError (another drive).
+pub fn relpath(path: &str, start: &str) -> Option<String> {
+    crate::ospath::relpath(path, start)
+}
+
+/// `os.path.normcase` (this platform's: lower case with backslashes on Windows, unchanged elsewhere).
+pub fn normcase(path: &str) -> String {
+    crate::ospath::host::normcase(path)
+}
+
+/// `text.replace(os.sep, "/")`: a path with this platform's separators written with forward slashes.
+pub fn to_slash(text: &str) -> String {
+    if crate::ospath::host::SEP == '/' {
+        text.to_owned()
+    } else {
+        text.replace(crate::ospath::host::SEP, "/")
     }
-    let cwd = std::env::current_dir().unwrap_or_default();
-    normpath(&format!("{}/{}", cwd.display(), path))
 }
 
 /// A path as the text Python would show.
@@ -83,7 +73,7 @@ pub fn path_text(path: &Path) -> String {
 
 /// `os.path.join(a, b)` on text.
 pub fn join(a: &str, b: &str) -> String {
-    path_text(&PathBuf::from(a).join(b))
+    crate::ospath::host::join(a, b)
 }
 
 /// `a // b` for integers, flooring toward negative infinity.

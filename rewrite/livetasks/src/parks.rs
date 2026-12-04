@@ -9,7 +9,7 @@ use imports::importer::{install_loose, run, RunOptions};
 use imports::owners::OBJECT_SUBDIR;
 use parkdata::nedesigns::Catalogue;
 use parkdata::parkinfo::{fallback_name, park_entry, scan_folder};
-use parkdata::pytext::{abspath, basename, is_space, join, normpath, splitext};
+use parkdata::pytext::{abspath, basename, is_space, join, normcase, normpath, splitext};
 use pipeline::assets::Assets;
 use pipeline::edits::{edits_path, park_key, slug};
 use pipeline::Table;
@@ -84,13 +84,13 @@ pub fn import_downloads(
         }
         entries.push(entry);
     }
-    let ours = format!("{}/", join(&join(&parkdata::pytext::path_text(user_dir), "object"), OBJECT_SUBDIR).trim_end_matches('/'));
+    let ours = normcase(&join(&join(&join(&parkdata::pytext::path_text(user_dir), "object"), OBJECT_SUBDIR), ""));
     let mut had: Vec<String> = done
         .records
         .iter()
         .flat_map(|r| r.object_list())
         .filter_map(|o| o.installed.clone())
-        .filter(|i| !i.is_empty() && abspath(i).starts_with(&ours))
+        .filter(|i| !i.is_empty() && normcase(&abspath(i)).starts_with(&ours))
         .collect();
     had.sort();
     had.dedup();
@@ -438,7 +438,7 @@ fn copy_task(task: &mut Task, name: &str, to: &str, user_dir: &Path) -> Result<(
     let raw = read_utf8(Path::new(&source))?;
     let mut data = parkdata::profiles::parse_toml(&raw)?;
     let source_abs = abspath(&source);
-    let base = source_abs.rsplit_once('/').map_or("", |(d, _)| d).to_owned();
+    let base = parkdata::pytext::dirname(&source_abs);
     data.insert("name".into(), Value::from(new_name.as_str()));
     if let Some(Value::Array(parks)) = data.get_mut("park") {
         for e in parks {

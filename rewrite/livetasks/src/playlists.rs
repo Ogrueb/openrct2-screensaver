@@ -4,12 +4,11 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
-use imports::paths::relpath;
 use parkdata::livefile;
 use parkdata::nedesigns::Catalogue;
 use parkdata::parkinfo::park_entry;
 use parkdata::profiles::parse_toml;
-use parkdata::pytext::{abspath, basename, is_space, join, splitext};
+use parkdata::pytext::{abspath, basename, dirname, is_space, join, splitext};
 use parkdata::pyval::py_eq;
 use pipeline::edits::{park_key, slug};
 use pipeline::Table;
@@ -27,9 +26,9 @@ pub use imports::importer::toml_string;
 
 /// A park's `file` for a playlist: relative to the playlist's folder.
 pub fn entry_file(path: &str, playlist_path: &str) -> String {
-    let base = abspath(playlist_path);
-    let folder = base.rsplit_once('/').map_or("", |(dir, _)| if dir.is_empty() { "/" } else { dir });
-    relpath(&abspath(path), folder).replace('\\', "/")
+    let folder = dirname(&abspath(playlist_path));
+    // on another drive the park's absolute path (Python's relpath raises there)
+    parkdata::pytext::relpath(&abspath(path), &folder).unwrap_or_else(|| abspath(path)).replace('\\', "/")
 }
 
 /// Writes a playlist's new text (read back first), the old file as `<playlist>.bak`.
@@ -86,7 +85,7 @@ pub fn add_park_entry(catalogue: &Catalogue, playlist_path: &str, park_path: &st
     let raw = read_utf8(Path::new(playlist_path))?;
     let data = parse(&raw)?;
     let base_text = abspath(playlist_path);
-    let base = base_text.rsplit_once('/').map_or("", |(d, _)| d).to_owned();
+    let base = dirname(&base_text);
     let entry_path = entry.get("file").and_then(Value::as_str).unwrap_or_default().to_owned();
     let mut new = Table::new();
     new.insert("file".into(), Value::from(entry_file(&entry_path, playlist_path)));

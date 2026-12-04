@@ -87,14 +87,37 @@ pub fn mark_baked(live: &Map<String, Value>, user_dir: Option<&Path>, how: &str)
     Ok(())
 }
 
+/// `os.path.samefile`, else the two absolute paths compared (`os.path.normcase` on Windows).
 pub fn same_file(a: &Path, b: &Path) -> bool {
     match (fs::metadata(a), fs::metadata(b)) {
-        (Ok(x), Ok(y)) => {
-            use std::os::unix::fs::MetadataExt;
-            x.dev() == y.dev() && x.ino() == y.ino()
-        }
-        _ => pytext::abspath(&pytext::path_text(a)) == pytext::abspath(&pytext::path_text(b)),
+        (Ok(x), Ok(y)) => identical(a, b, &x, &y),
+        _ => normcase(pytext::abspath(&pytext::path_text(a))) == normcase(pytext::abspath(&pytext::path_text(b))),
     }
+}
+
+#[cfg(unix)]
+fn identical(_: &Path, _: &Path, x: &fs::Metadata, y: &fs::Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    x.dev() == y.dev() && x.ino() == y.ino()
+}
+
+// Windows: the file's volume and index need unstable APIs; the canonical paths name the same file.
+#[cfg(not(unix))]
+fn identical(a: &Path, b: &Path, _: &fs::Metadata, _: &fs::Metadata) -> bool {
+    match (fs::canonicalize(a), fs::canonicalize(b)) {
+        (Ok(x), Ok(y)) => normcase(x.to_string_lossy().into_owned()) == normcase(y.to_string_lossy().into_owned()),
+        _ => false,
+    }
+}
+
+#[cfg(windows)]
+fn normcase(path: String) -> String {
+    path.replace('/', "\\").to_lowercase()
+}
+
+#[cfg(not(windows))]
+fn normcase(path: String) -> String {
+    path
 }
 
 /// The live file for this playlist, or `None` (another playlist's, or everything in it already baked).

@@ -490,14 +490,14 @@ stock sequence with nothing on top, and every build button failed after a click 
 - **The engine carries the screensaver.** Every engine build's artifact holds a `data` folder for the
   install's own (`tools/mkshipped.py`, the workflow's "Screensaver files" job): `data/plugin/rct-screensaver.js`
   with its icons, which the engine loads unless the user plugin folder has a file of the same name (so an
-  `--install` from a source checkout still wins), and `data/screensaver/` with the generator (the tools it
-  imports, `tools/data`, the shipped profiles, the companion host). On Windows `data/screensaver/python/` is
-  Python 3.14's embeddable package; on Linux the generator runs with the PATH's `python3`.
+  `--install` from a source checkout still wins), and `data/screensaver/` with the generator: `rct` (`rct.exe`),
+  the tools rewritten in Rust as one program (`rewrite/`), with its data beside it (`tools/data`, the shipped
+  profiles, the companion host). No Python is needed (2026-12-04; until then the Python tools and, on Windows,
+  Python 3.14's embeddable package shipped here).
 - **Which generator runs.** The one `screensaver/generator.json` names (an install or the generator itself
-  writes it); when there is none, or its Python or script is gone, the shipped one with the Python beside it,
-  else the first Python on the PATH (Windows: `python.exe` outside WindowsApps, whose stub only opens the
-  Store, `python3.exe`, then the `py` launcher). `mksequence.py` stops at once with a message on Python
-  older than 3.11.
+  writes it): a Python and its `mksequence.py` (`mksequence.py --install` from a source checkout), or `rct` with
+  the script `mksequence` (`rct mksequence --install`), run in its own folder. When there is none, or the
+  program or script it names is gone, the shipped `rct`.
 - **The plugin knows before a click.** `screensaver.generator` (`available`, `shipped`, `python`, `script`,
   `reason`), asked every 5 s (`builder.generator`): without one, Build and play, New playlist, Duplicate, Add
   park, Import and Export are gray and their tooltips give the engine's reason ("Python 3.11 or newer is

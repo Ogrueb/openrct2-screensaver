@@ -8,16 +8,28 @@ use crate::pytext;
 /// The builds the game starts live under `<build folder>/live`; clearing leaves them alone.
 pub const LIVE_BUILD: &str = "live";
 
+/// `os.path.expanduser("~")`: USERPROFILE on Windows, HOME elsewhere, else the account's home folder.
 fn home_dir() -> String {
-    std::env::var("HOME").unwrap_or_else(|_| "/root".into())
+    non_empty_var(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        .or_else(|| dirs::home_dir().map(|p| p.to_string_lossy().into_owned()))
+        .unwrap_or_else(|| "/root".into())
 }
 
 fn non_empty_var(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|v| !v.is_empty())
 }
 
-/// OpenRCT2's user directory on Linux: `$XDG_CONFIG_HOME/OpenRCT2`, else `~/.config/OpenRCT2`.
+/// OpenRCT2's user directory: Documents\OpenRCT2 on Windows (the known Documents folder, so folder
+/// redirection counts, as OpenRCT2 does), Application Support on macOS, `$XDG_CONFIG_HOME/OpenRCT2` (else
+/// `~/.config/OpenRCT2`) elsewhere.
 pub fn openrct2_dir() -> PathBuf {
+    if cfg!(windows) {
+        let documents = dirs::document_dir().unwrap_or_else(|| PathBuf::from(home_dir()).join("Documents"));
+        return documents.join("OpenRCT2");
+    }
+    if cfg!(target_os = "macos") {
+        return PathBuf::from(home_dir()).join("Library").join("Application Support").join("OpenRCT2");
+    }
     let config = non_empty_var("XDG_CONFIG_HOME")
         .unwrap_or_else(|| format!("{}/.config", home_dir().trim_end_matches('/')));
     PathBuf::from(config).join("OpenRCT2")

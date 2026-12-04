@@ -246,7 +246,7 @@ fn write_members(
             for level in walk(Path::new(&folder), None) {
                 for n in &level.files {
                     let full = level.top.join(n);
-                    let rel = relpath(&pytext::path_text(&full), build_dir);
+                    let rel = pytext::to_slash(&relpath(&pytext::path_text(&full), build_dir));
                     let method =
                         if n.ends_with(".park") { CompressionMethod::Stored } else { CompressionMethod::Deflated };
                     add_file(z, &full, &format!("build/{rel}"), method)?;

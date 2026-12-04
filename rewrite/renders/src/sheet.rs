@@ -65,7 +65,7 @@ fn render(openrct2: &str, park: &Path, out: &Path, view: &View, rotation: i64, s
         zoom.to_string(),
         rotation.to_string(),
     ];
-    let status = Command::new(openrct2).args(&args).output()?.status;
+    let status = parkdata::process::no_window(&mut Command::new(openrct2)).args(&args).output()?.status;
     Ok((status.success() && out.exists(), args.join(" ")))
 }
 
