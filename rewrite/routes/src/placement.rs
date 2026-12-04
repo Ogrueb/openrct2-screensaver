@@ -9,6 +9,9 @@ use crate::num::{div, exact_sum, hypot, modulo, pow2, round_int, round_to};
 use crate::opts::Opts;
 use crate::view::{Table, View};
 
+/// An offset tried for a nudge: its score, the move and the view's own fill there.
+type Offset = (f64, i64, i64, f64);
+
 /// The raster fill of a window centred on a camera.
 pub fn fill_at(rasters: &Rasters, rotation: i64, at: [f64; 3], zoom: i64, screen: [f64; 2], land: f64) -> f64 {
     rasters.fill(modulo(rotation, 4) as u32, at, zoom.clamp(-1000, 1000) as i32, screen, land)
@@ -55,51 +58,51 @@ pub fn nudge_pans(views: &mut [View], rasters: Option<&Rasters>, opts: &Opts) ->
             continue;
         }
         let v = views[i].clone();
-        let v_eye = v.eye()?;
-        // (neighbour, whether the neighbour comes first)
-        let mut pans: Vec<(Eye, bool)> = Vec::new();
+        let mut neighbours: Vec<(usize, bool)> = Vec::new();
         if i > 0 && !views[i - 1].is_overview() {
-            pans.push((views[i - 1].eye()?, true));
+            neighbours.push((i - 1, true));
         }
         if i + 1 < views.len() {
-            pans.push((views[i + 1].eye()?, false));
+            neighbours.push((i + 1, false));
         }
-        let mut long = Vec::new();
-        for (n, first) in pans {
-            let (a, b) = if first { (n, v_eye) } else { (v_eye, n) };
-            let zoom = if first { views[i - 1].zoom.max(v.zoom) } else { v.zoom.max(views[i + 1].zoom) };
+        // (neighbour's camera, the pan's zoom, whether the neighbour comes first); short pans do not count
+        let mut long: Vec<(Eye, i64, bool)> = Vec::new();
+        for (n, first) in neighbours {
+            let (other, mine) = (views[n].eye()?, v.eye()?);
+            let (a, b) = if first { (other, mine) } else { (mine, other) };
+            let zoom = views[n].zoom_level()?.max(v.zoom_level()?);
             if pan_length(&a, &b) >= screen[0] * pow2(zoom) / 4.0 {
-                long.push((n, first));
+                long.push((other, zoom, first));
             }
         }
         if long.is_empty() {
             continue;
         }
-        let own = fill_at(rasters, v.rotation()?, [v.x as f64, v.y as f64, v.z as f64], v.zoom, fill_win, land);
-        let reach = share * 32.0 * pow2(v.zoom);
+        let own = fill_at(rasters, v.rotation()?, [v.x as f64, v.y as f64, v.z as f64], v.zoom_level()?, fill_win, land);
+        let reach = share * 32.0 * pow2(v.zoom_level()?);
         let mut steps: Vec<i64> = Vec::new();
         for k in [-2.0, -1.0, 0.0, 1.0, 2.0] {
             steps.push(round_int(reach * k / 2.0)?);
         }
         steps.sort_unstable();
         steps.dedup();
-        let (mut best, mut start): (Option<(f64, i64, i64, f64)>, Option<f64>) = (None, None);
+        let mut best: Option<Offset> = None;
+        let mut start: Option<f64> = None;
         for &dx in &steps {
             for &dy in &steps {
                 let (mx, my) = (v.x + dx, v.y + dy);
                 let fill = if dx == 0 && dy == 0 {
                     own
                 } else {
-                    fill_at(rasters, v.rotation()?, [mx as f64, my as f64, v.z as f64], v.zoom, fill_win, land)
+                    fill_at(rasters, v.rotation()?, [mx as f64, my as f64, v.z as f64], v.zoom_level()?, fill_win, land)
                 };
                 if fill < keep * own {
                     continue;
                 }
                 let moved = eye_of(&v, mx, my)?;
                 let mut scores = Vec::new();
-                for &(n, first) in &long {
+                for &(n, zoom, first) in &long {
                     let (a, b) = if first { (n, moved) } else { (moved, n) };
-                    let zoom = if first { views[i - 1].zoom.max(v.zoom) } else { v.zoom.max(views[i + 1].zoom) };
                     scores.push(path_fill(rasters, &a, &b, zoom, fill_win, land, samples)?);
                 }
                 let score = exact_sum(scores) / long.len() as f64;
@@ -181,7 +184,7 @@ pub fn bead_views(views: &mut [View], levels: Option<&Levels>, opts: &Opts) -> R
         if a.ride.is_some() && a.ride == b.ride {
             continue;
         }
-        let zoom = a.zoom.max(b.zoom);
+        let zoom = a.zoom_level()?.max(b.zoom_level()?);
         let tolerance = opts.threshold_or_tolerance(zoom);
         let r = a.rotation()?;
         let sa = tile_centre(a.x as f64, a.y as f64, a.z as f64, r);
@@ -250,8 +253,8 @@ pub fn bead_views(views: &mut [View], levels: Option<&Levels>, opts: &Opts) -> R
             x: bx,
             y: by,
             z: round_int(c.z)?,
-            zoom,
-            hold,
+            zoom: Some(zoom),
+            hold: Some(hold),
             rotation: Some(r),
             pan: Some(opts.bead_pan),
             bead: Some(true),
@@ -292,8 +295,8 @@ pub fn blank_view() -> View {
         x: 0,
         y: 0,
         z: 0,
-        zoom: 0,
-        hold: 0.0,
+        zoom: None,
+        hold: None,
         rotation: None,
         pan: None,
         overview: None,

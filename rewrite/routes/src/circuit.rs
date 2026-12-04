@@ -17,14 +17,14 @@ const HEIGHT_PER_TILE: f64 = 16.0;
 /// over `route_speed` of the speed tolerance there) plus `route_change` for an angle change and per zoom level
 /// changed, and one more when it does both.
 pub fn route_cost(a: &View, b: &View, opts: &Opts) -> Result<f64> {
-    let zoom = a.zoom.max(b.zoom);
+    let zoom = a.zoom_level()?.max(b.zoom_level()?);
     let rotation = a.rotation()?;
     let sa = tile_corner(a, rotation);
     let sb = tile_corner(b, rotation);
     let px = hypot(sb.0 - sa.0, sb.1 - sa.1) / pow2(zoom);
     let tolerance = opts.threshold_or_tolerance(zoom);
     let turns = rotation != b.rotation()?;
-    let zooms = (a.zoom - b.zoom).abs();
+    let zooms = (a.zoom_level()? - b.zoom_level()?).abs();
     let changes = i64::from(turns) + zooms + if turns { zooms } else { 0 };
     Ok(div(px, opts.route_speed * tolerance)? + opts.route_change * changes as f64)
 }
@@ -114,7 +114,7 @@ fn turn_between(from: f64, to: f64) -> f64 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Bend {
     Straight,
-    Bend,
+    Curve,
     Reverse,
 }
 
@@ -124,7 +124,7 @@ fn bend_of(d: f64) -> Bend {
     } else if d > radians(150.0) {
         Bend::Reverse
     } else {
-        Bend::Bend
+        Bend::Curve
     }
 }
 
@@ -409,10 +409,10 @@ pub fn route_metrics(views: &[View]) -> Result<Option<RouteMetrics>> {
         if a.rotation()? != b.rotation()? {
             turns += 1;
         }
-        if a.zoom != b.zoom {
+        if a.zoom_level()? != b.zoom_level()? {
             zooms += 1;
         }
-        zoom_steps += (a.zoom - b.zoom).abs();
+        zoom_steps += (a.zoom_level()? - b.zoom_level()?).abs();
     }
     let mut headings = Vec::new();
     for i in 0..pts.len() {
@@ -427,7 +427,7 @@ pub fn route_metrics(views: &[View]) -> Result<Option<RouteMetrics>> {
         let kind = bend_of(turn_between(headings[k], headings[(k + 1) % headings.len()]));
         match kind {
             Bend::Straight => bends.straight += 1,
-            Bend::Bend => bends.bend += 1,
+            Bend::Curve => bends.bend += 1,
             Bend::Reverse => bends.reverse += 1,
         }
         kinds.push(kind);
@@ -465,4 +465,21 @@ pub fn route_metrics(views: &[View]) -> Result<Option<RouteMetrics>> {
         double_reversals: doubles,
         sweep: round_to(sweep, 2),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn permutations_come_in_lexicographic_order() {
+        let mut items = vec![0, 1, 2];
+        let mut seen = vec![items.clone()];
+        while next_permutation(&mut items) {
+            seen.push(items.clone());
+        }
+        assert_eq!(seen.len(), 6);
+        assert_eq!(seen[1], vec![0, 2, 1]);
+        assert_eq!(seen[5], vec![2, 1, 0]);
+    }
 }

@@ -91,3 +91,28 @@ pub fn trunc(x: f64) -> i64 {
 pub fn modulo(a: i64, m: i64) -> i64 {
     a.rem_euclid(m)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rounds_ties_to_even_in_decimals() {
+        assert_eq!(round_to(0.125, 2), 0.12);
+        assert_eq!(round_to(0.375, 2), 0.38);
+        assert_eq!(round_int(2.5).ok(), Some(2));
+        assert_eq!(round_int(-1.5).ok(), Some(-2));
+    }
+
+    #[test]
+    fn sums_with_compensation() {
+        assert_eq!(exact_sum([0.1; 10]), 1.0);
+        assert_eq!(exact_sum([1e100, 1.0, -1e100]), 1.0);
+    }
+
+    #[test]
+    fn float_mod_takes_the_divisors_sign() {
+        assert_eq!(float_mod(-1.0, 3.0), 2.0);
+        assert_eq!(modulo(-1, 4), 3);
+    }
+}

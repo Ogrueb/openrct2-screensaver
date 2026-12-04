@@ -1,9 +1,9 @@
 //! Tagged arguments in, tagged answers out: each Python function the check calls, mapped onto the library.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use parkdata::companions::{Companion, Track};
-use rctcall::serde_json::{json, Map, Value};
+use rctcall::serde_json::{json, Value};
 use rctcall::tagged;
 use rctcall::{Answer, Call, Failure};
 use routes::circuit::{circuit_order, route_cost, route_legs, route_metrics, route_stops};
@@ -60,7 +60,7 @@ fn flag(v: &Value) -> bool {
     }
 }
 
-fn reference<'a>(v: &'a Value) -> Option<&'a str> {
+fn reference(v: &Value) -> Option<&str> {
     v.as_object().filter(|m| m.len() == 1).and_then(|m| m.get("__ref__")).and_then(Value::as_str)
 }
 
@@ -193,10 +193,9 @@ fn ride_table(v: &Value, loaded: Option<&Loaded>) -> Res<RideTable> {
 
 /// The rasters a pool names: its `rasters` member, a reference rebuilt from the request's pool options.
 fn rasters_of(pool: Option<&Value>, loaded: Option<&Loaded>, refs: &Value) -> Res<Option<std::rc::Rc<Rasters>>> {
-    let Some(named) = pool.and_then(|p| p.get("rasters")).filter(|r| reference(r).is_some()) else {
+    if !pool.and_then(|p| p.get("rasters")).is_some_and(|r| reference(r).is_some()) {
         return Ok(None);
-    };
-    let _ = named;
+    }
     let loaded = loaded.ok_or_else(|| raised("no park for the rasters"))?;
     let opts = refs.get("pool_opts").ok_or_else(|| raised("the request has no pool options"))?;
     loaded.rasters(opts).map(Some)
@@ -278,8 +277,6 @@ fn plain(v: &Value) -> Value {
 
 pub fn dispatch(parks: &mut Parks, call: &Call, refs: &Value) -> Res<Answer> {
     let a = |name: &str| call.arg(name);
-    let needs_park = || -> Res<std::rc::Rc<Loaded>> { fail("this call needs park data") };
-    let _ = needs_park;
     match call.func.as_str() {
         "mksequence.screen_point" => {
             let p = screen_point(num(a("x")?)?, num(a("y")?)?, num(a("z")?)?, int(a("rotation")?)?);
@@ -482,6 +479,3 @@ fn companions(parks: &mut Parks, call: &Call, refs: &Value) -> Res<Answer> {
     }
     Ok(Answer { result: views_value(&views), args: Some(args), stdout: String::new() })
 }
-
-#[allow(dead_code)]
-fn unused(_: &HashMap<String, Map<String, Value>>) {}

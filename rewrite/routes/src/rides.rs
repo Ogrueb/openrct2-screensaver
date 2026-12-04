@@ -373,8 +373,8 @@ pub fn ride_pans(
             view.x = x;
             view.y = y;
             view.z = z + 16;
-            view.zoom = zoom;
-            view.hold = opts.view_time;
+            view.zoom = Some(zoom);
+            view.hold = Some(opts.view_time);
             view.rotation = Some(found.rotation);
             view.fixed = Some(true);
             view.ride = Some(found.ride);
@@ -399,8 +399,13 @@ pub fn ride_pans(
     let over = close.len() as i64 + (added.len() / 2) as i64 - opts.count;
     let mut drop: Vec<usize> = Vec::new();
     if over > 0 {
-        let mut loose: Vec<usize> = close.iter().copied().filter(|&i| !views[i].is_fixed()).collect();
-        loose.sort_by(|&p, &q| views[p].hold.partial_cmp(&views[q].hold).unwrap_or(std::cmp::Ordering::Equal));
+        let loose: Vec<usize> = close.iter().copied().filter(|&i| !views[i].is_fixed()).collect();
+        let mut keyed: Vec<(usize, f64)> = Vec::new();
+        for i in loose {
+            keyed.push((i, views[i].hold_time()?));
+        }
+        keyed.sort_by(|p, q| p.1.partial_cmp(&q.1).unwrap_or(std::cmp::Ordering::Equal));
+        let loose: Vec<usize> = keyed.into_iter().map(|(i, _)| i).collect();
         drop = loose.into_iter().take(over as usize).collect();
     }
     views[0].why_mut().insert("rides".into(), Value::Array(report));

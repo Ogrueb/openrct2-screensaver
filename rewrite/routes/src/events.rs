@@ -341,7 +341,7 @@ pub fn place_cuts(views: &[View]) -> Result<Vec<View>> {
     for (i, v) in rest.iter().enumerate() {
         if v.in_route() {
             starts.push((i as i64, t));
-            t += v.hold;
+            t += v.hold_time()?;
         }
     }
     let mut after: std::collections::BTreeMap<i64, Vec<&View>> = std::collections::BTreeMap::new();

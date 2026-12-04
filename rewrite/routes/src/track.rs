@@ -214,3 +214,17 @@ pub fn track_run(
     }
     Ok(None)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parts_are_largest_first_and_keep_discovery_order() {
+        let tiles = Tiles::from_pairs([((0, 0), 1), ((9, 9), 2), ((1, 1), 3), ((2, 2), 4)]);
+        let parts = track_parts(&tiles);
+        assert_eq!(parts.len(), 2);
+        assert_eq!(parts[0].iter().collect::<Vec<_>>(), vec![((0, 0), 1), ((1, 1), 3), ((2, 2), 4)]);
+        assert_eq!(parts[1].len(), 1);
+    }
+}

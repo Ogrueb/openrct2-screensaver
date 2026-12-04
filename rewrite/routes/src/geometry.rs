@@ -114,3 +114,21 @@ pub fn outside_share(hull: &[Point], view: &Eye, zoom: i64, screen: [f64; 2], nx
     }
     div(out as f64, (nx * ny) as f64)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn screen_points_turn_with_the_angle() {
+        assert_eq!(screen_point(32.0, 0.0, 0.0, 0), (-32.0, 16.0));
+        assert_eq!(screen_point(32.0, 0.0, 0.0, 1), (-32.0, -16.0));
+        assert_eq!(screen_point(1.0, 2.0, 3.0, 5), screen_point(1.0, 2.0, 3.0, 1));
+    }
+
+    #[test]
+    fn hull_drops_inner_points() {
+        let hull = convex_hull(&[(0.0, 0.0), (2.0, 0.0), (2.0, 2.0), (0.0, 2.0), (1.0, 1.0), (1.0, 0.0)]);
+        assert_eq!(hull, vec![(0.0, 0.0), (2.0, 0.0), (2.0, 2.0), (0.0, 2.0)]);
+    }
+}

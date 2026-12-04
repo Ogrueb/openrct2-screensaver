@@ -13,8 +13,10 @@ pub struct View {
     pub x: i64,
     pub y: i64,
     pub z: i64,
-    pub zoom: i64,
-    pub hold: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zoom: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hold: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rotation: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -66,6 +68,14 @@ impl View {
 
     pub fn to_json(&self) -> Value {
         serde_json::to_value(self).unwrap_or(Value::Null)
+    }
+
+    pub fn zoom_level(&self) -> Result<i64> {
+        self.zoom.ok_or(RouteError::Missing("zoom"))
+    }
+
+    pub fn hold_time(&self) -> Result<f64> {
+        self.hold.ok_or(RouteError::Missing("hold"))
     }
 
     pub fn rotation(&self) -> Result<i64> {

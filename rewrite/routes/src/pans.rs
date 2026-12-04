@@ -40,9 +40,9 @@ pub fn plan_pan(a: &View, b: &View, move_ms: f64, opts: &Opts, returning: bool) 
         0
     };
     let rotation = modulo(ra + first, 4);
-    let dz = b.zoom - a.zoom;
+    let dz = b.zoom_level()? - a.zoom_level()?;
     let half = dz / 2; // int(dz / 2) truncates toward zero, as integer division does in Rust
-    let zoom = a.zoom
+    let zoom = a.zoom_level()?
         + if dz.abs() <= 1 {
             if start {
                 dz
@@ -58,16 +58,16 @@ pub fn plan_pan(a: &View, b: &View, move_ms: f64, opts: &Opts, returning: bool) 
     let distance = hypot(sb.0 - sa.0, sb.1 - sa.1);
     let threshold = a.zoom_threshold.filter(|t| *t != 0.0);
     let tolerance = |z: i64| threshold.unwrap_or_else(|| opts.tolerance(z));
-    if returning && b.zoom > a.zoom {
+    if returning && b.zoom_level()? > a.zoom_level()? {
         let (sa, sb) = (tile_centre(a.x as f64, a.y as f64, pa[2], ra), tile_centre(b.x as f64, b.y as f64, pb[2], ra));
-        let levels = a.zoom + 1..=b.zoom;
-        let count = (b.zoom - a.zoom) as f64;
+        let levels = a.zoom_level()? + 1..=b.zoom_level()?;
+        let count = (b.zoom_level()? - a.zoom_level()?) as f64;
         let total: f64 = levels.map(pow2).sum();
         let speed = div(hypot(sb.0 - sa.0, sb.1 - sa.1), total * move_ms / count)? * 1000.0;
-        return Ok(Some(PanPlan { zoom: b.zoom, speed, tolerance: tolerance(b.zoom) }));
+        return Ok(Some(PanPlan { zoom: b.zoom_level()?, speed, tolerance: tolerance(b.zoom_level()?) }));
     }
     let speed = |z: i64| distance / pow2(z) * 1000.0 / move_ms;
-    let widest = if dz == 0 { 3.min(a.zoom + 1) } else { a.zoom.max(b.zoom) };
+    let widest = if dz == 0 { 3.min(a.zoom_level()? + 1) } else { a.zoom_level()?.max(b.zoom_level()?) };
     let mut zoom = zoom;
     while zoom < widest && speed(zoom) > tolerance(zoom) {
         zoom += 1;
@@ -112,12 +112,12 @@ pub fn stretch_pans(views: &mut [View], opts: &Opts) -> Result<(usize, f64)> {
         if pan == 0.0 || a.has_show() || a.is_overview() || a.has_cue() {
             continue;
         }
-        let move_ms = pan * a.hold * 1000.0;
+        let move_ms = pan * a.hold_time()? * 1000.0;
         let planned = plan_pan(a, &views[pair.to], move_ms, opts, pair.returning)?;
         if planned.is_none_or(|p| p.speed <= p.tolerance) {
             continue;
         }
-        let still = a.hold - move_ms / 1000.0;
+        let still = a.hold_time()? - move_ms / 1000.0;
         let mut move_ms = (move_ms / 100.0).ceil() * 100.0;
         let mut guard = 0u32;
         loop {
@@ -134,8 +134,8 @@ pub fn stretch_pans(views: &mut [View], opts: &Opts) -> Result<(usize, f64)> {
         }
         let hold = round_to(still + move_ms / 1000.0, 3);
         let a = &mut views[pair.from];
-        added += hold - a.hold;
-        a.hold = hold;
+        added += hold - a.hold_time()?;
+        a.hold = Some(hold);
         a.pan = Some(round_to(move_ms / 1000.0 / hold, 4));
         stretched += 1;
     }
@@ -163,7 +163,7 @@ pub fn pan_speeds(views: &[View], opts: &Opts) -> Result<Vec<PanSpeed>> {
         if pan == 0.0 || a.has_show() {
             continue;
         }
-        let Some(plan) = plan_pan(a, &views[pair.to], pan * a.hold * 1000.0, opts, pair.returning)? else {
+        let Some(plan) = plan_pan(a, &views[pair.to], pan * a.hold_time()? * 1000.0, opts, pair.returning)? else {
             continue;
         };
         out.push(PanSpeed {
@@ -222,7 +222,10 @@ pub fn pan_timing(views: &mut [View], opts: &Opts) -> Result<Vec<View>> {
     }
     let cap = div(opts.park_cap, opts.time_scale)?;
     let (minimum, base) = (opts.view_time, opts.base_views);
-    let mut still: Vec<f64> = views.iter().map(|v| if v.is_bead() { opts.bead_still } else { v.hold }).collect();
+    let mut still: Vec<f64> = views
+        .iter()
+        .map(|v| if v.is_bead() { Ok(opts.bead_still) } else { v.hold_time() })
+        .collect::<Result<_>>()?;
     let mut alive: Vec<usize> = (0..views.len()).collect();
     let mut dropped = Vec::new();
     loop {
@@ -279,9 +282,9 @@ pub fn pan_timing(views: &mut [View], opts: &Opts) -> Result<Vec<View>> {
     for t in &plan {
         let Some(travel) = t.moving else { continue };
         let v = &mut views[t.index];
-        v.hold = round_to(t.still + travel, 2);
+        v.hold = Some(round_to(t.still + travel, 2));
         if travel != 0.0 {
-            v.pan = Some(round_to(div(travel, v.hold)?, 4));
+            v.pan = Some(round_to(div(travel, v.hold_time()?)?, 4));
         } else {
             v.pan = None;
         }
@@ -313,7 +316,8 @@ pub fn park_duration(views: &mut [View], opts: &Opts) -> Result<()> {
         return Err(RouteError::value("time_scale must be above 0"));
     }
     let route: Vec<usize> = (0..views.len()).filter(|&i| views[i].in_route() && views[i].cue.is_none()).collect();
-    let total = exact_sum(route.iter().map(|&i| views[i].hold));
+    let holds: Vec<f64> = route.iter().map(|&i| views[i].hold_time()).collect::<Result<_>>()?;
+    let total = exact_sum(holds);
     if route.is_empty() || total <= 0.0 {
         return Ok(());
     }
@@ -321,24 +325,28 @@ pub fn park_duration(views: &mut [View], opts: &Opts) -> Result<()> {
     let timed = views[0].why.as_ref().and_then(|w| w.get("timing")).is_some_and(crate::view::truthy);
     if !timed && total > cap {
         for &i in &route {
-            views[i].hold = round_to(views[i].hold * cap / total, 2);
+            views[i].hold = Some(round_to(views[i].hold_time()? * cap / total, 2));
         }
     } else if total < floor {
-        let moving = exact_sum(route.iter().map(|&i| views[i].pan_share() * views[i].hold));
+        let mut shares = Vec::new();
+        for &i in &route {
+            shares.push(views[i].pan_share() * views[i].hold_time()?);
+        }
+        let moving = exact_sum(shares);
         let still = total - moving;
         let grow = if still > 0.0 { (floor - moving) / still } else { 1.0 };
         for &i in &route {
             let v = &mut views[i];
-            let travel = v.pan_share() * v.hold;
-            v.hold = round_to((v.hold - travel) * grow + travel, 2);
+            let travel = v.pan_share() * v.hold_time()?;
+            v.hold = Some(round_to((v.hold_time()? - travel) * grow + travel, 2));
             if travel != 0.0 {
-                v.pan = Some(round_to(div(travel, v.hold)?, 4));
+                v.pan = Some(round_to(div(travel, v.hold_time()?)?, 4));
             }
         }
     }
     if scale != 1.0 {
         for &i in &route {
-            views[i].hold = round_to(views[i].hold * scale, 2);
+            views[i].hold = Some(round_to(views[i].hold_time()? * scale, 2));
         }
     }
     Ok(())
