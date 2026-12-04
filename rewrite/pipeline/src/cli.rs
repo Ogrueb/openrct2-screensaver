@@ -96,6 +96,7 @@ impl Arg {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Nargs {
     ZeroOrOne,
+    ZeroOrMore,
     OneOrMore,
 }
 
@@ -259,6 +260,7 @@ impl Spec {
     fn positional_part(&self) -> Option<String> {
         self.positional.as_ref().map(|p| match p.nargs {
             Nargs::ZeroOrOne => format!("[{}]", p.name),
+            Nargs::ZeroOrMore => format!("[{0} ...]", p.name),
             Nargs::OneOrMore => format!("{0} [{0} ...]", p.name),
         })
     }
