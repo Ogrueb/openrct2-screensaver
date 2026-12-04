@@ -15,9 +15,9 @@ Three parts, all in this repository, none of them a fork of OpenRCT2:
 - **The plugin** (`plugin/`): an OpenRCT2 plugin that plays the playlist, drives the camera,
   draws the controls bar, captions, settings panel and view editor, and runs the parks' own
   companion plugins.
-- **The generator** (`tools/`, Python): picks the views for each park (an overview, then close-ups
-  of its busiest spots, towers and rides, joined by pans) and builds the title sequence. The engine
-  build carries it, and the screensaver mode runs it for you. The browser settings page
+- **The generator** (`tools/`, Python, and `rewrite/`, the same tools in Rust as one program, `rct`): picks
+  the views for each park (an overview, then close-ups of its busiest spots, towers and rides, joined by pans)
+  and builds the title sequence. The engine build carries `rct`, and the screensaver mode runs it for you. The browser settings page
   remains as a legacy tool (see "Settings page (legacy)"), beside the command line and a page for
   drawing views by hand.
 
@@ -30,7 +30,7 @@ game files, which are not included; neither are any parks (see `ExampleParks/REA
 |---|---|
 | Operating system | Windows 10/11 (x64), and Linux x64 (tested on Fedora under Wayland, 2026-11-05; X11 untested). The mode's captions use the Segoe UI and Georgia system fonts on Windows and fall back to DejaVu, Liberation or Noto Sans on Linux. On macOS only the Python tools run (no engine build), so the legacy settings page is the only way to make playlists there, for a stock OpenRCT2. |
 | OpenRCT2 | v0.5.7 (`engine/VERSION`), the portable or installed release, with the two patched executables in place of the stock ones. On an unpatched v0.5.7 the plugin falls back to playing on the stock title screen, without the screensaver mode (below). |
-| Python | Not needed for the screensaver mode on Windows: the engine build carries Python. On Linux the mode's builds use the `python3` on your PATH (3.11 or later). The legacy settings page and the command line need Python 3.11 or later on PATH (`pythonw` for `Settings.cmd`). No third-party packages. |
+| Python | Not needed for the screensaver mode: the engine build carries the generator as a native program (`rct`). The legacy settings page and the Python command line tools need Python 3.11 or later on PATH (`pythonw` for `Settings.cmd`). No third-party packages. |
 | Node | Only to rebuild the plugin (22 or later); the built plugin is committed. |
 
 ## Installing
@@ -40,7 +40,7 @@ game files, which are not included; neither are any parks (see `ExampleParks/REA
    `openrct2.com` and a `data` folder: keep a copy of the stock pair, then extract the zip into your
    OpenRCT2 v0.5.7 install, replacing both executables and merging `data` into the install's own
    (it only adds `data\plugin\` and `data\screensaver\`). That is all the screensaver needs: the
-   build carries the plugin, the generator and a Python to run it.
+   build carries the plugin and the generator (`rct.exe`).
 2. **Parks.** Put park downloads (zips as published on New Element Designs, or loose `.park` files)
    in a folder. The ten example parks that the shipped playlists use are listed with their download
    pages in `ExampleParks/README.md`.
@@ -73,7 +73,8 @@ python tools/mksequence.py playlists/example.toml --install
 
 Pass `--user-dir` if your OpenRCT2 user folder is not `Documents\OpenRCT2`.
 
-Upgrading: extract the new engine build over the old one. If you installed with the settings page or
+Upgrading: delete the install's `data\screensaver` folder, then extract the new engine build over the old
+one (from v0.4.0 this matters: while its Python is left there, the game keeps running it instead of `rct`). If you installed with the settings page or
 `--install`, run Install again too (the plugin in your user folder replaces the engine's; its icons and
 the companion scripts are replaced; views you set in the editor are kept, see "Setting views by hand").
 Without it, delete `Documents\OpenRCT2\plugin\rct-screensaver.js` once to play the engine's own copy.
@@ -94,8 +95,7 @@ chmod +x openrct2-*.AppImage && ./openrct2-*.AppImage --appimage-extract
 ```
 
 Give it the folder holding RCT2's `Data`, `ObjData` and `Tracks` (copied from a Windows install
-or GOG). The build carries the plugin and the generator; the game's build buttons run the generator
-with the `python3` on your PATH (3.11 or newer, which current distributions ship). The user folder is `~/.config/OpenRCT2` (Install writes there; the page's own files go to
+or GOG). The build carries the plugin and the generator (`rct`), so the game's build buttons need no Python. The user folder is `~/.config/OpenRCT2` (Install writes there; the page's own files go to
 `~/.config/OpenRCT2/screensaver/`), and the settings page wants `squashfs-root/AppRun` as its
 OpenRCT2 path. `python3-tkinter` (or your distribution's Tk package) gives the page its file
 dialogs. Run it with `squashfs-root/AppRun --screensaver` for the mode straight away. The
@@ -389,7 +389,8 @@ The editor's **Build and play** (the Build pane, bottom right; Ctrl+B) builds th
 the generator writes your edits into the playlist files, rebuilds the parks that changed in the background,
 and the new build plays without closing the game, so you no longer need to close the game to install. A
 square per park shows how far it got (amber for warnings, red for a failure), and its messages open the
-park they are about. It needs one `--install` first, which records where Python and the generator are. A
+park they are about. With the engine build's own generator it works at once; an `--install` from the source archive makes it run
+that archive's Python generator instead. A
 new version of the plugin itself or of the parks' scripts comes with the next install.
 
 ### Drawing views in the browser
