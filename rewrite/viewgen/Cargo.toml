@@ -1,0 +1,19 @@
+[package]
+name = "viewgen"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "viewgen-driver"
+path = "src/bin/viewgen-driver.rs"
+
+[[bin]]
+name = "viewgen-cli"
+path = "src/bin/viewgen-cli.rs"
+
+[dependencies]
+rctcall = { path = "../rctcall" }
+serde_json = { version = "1", features = ["preserve_order"] }

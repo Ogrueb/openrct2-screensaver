@@ -14,7 +14,7 @@ A suite is rewrite/check/suites/NAME.py (protocol.md "Call suites"). It defines
   go there; HOME and XDG_CONFIG_HOME point into it), rec.data the data folder, rec.unittests(names) runs
   tools/tests modules, rec.refs(mapping) names large values (id -> name) that cases carry as {"__ref__": name}.
 - CLI (optional): command-line cases, each {"id", "tool", "argv", "files"?, "env"?, "stdin"?, "compare"?}.
-- MAX_PER_FN, MAX_PER_BUCKET (with rec.bucket set by the scenarios), judge(case, exp, got) (optional).
+- MAX_PER_FN, MAX_CASE_BYTES (larger calls are not recorded), MAX_PER_BUCKET (with rec.bucket set by the scenarios), judge(case, exp, got) (optional).
 
 Writes <data>/calls/<suite>/cases.jsonl and blobs/ (inputs: workers may read them), and
 <data>/cache/<suite>/expected.jsonl and blobs/ (answers: hidden from workers).
@@ -107,6 +107,7 @@ class Recorder:
         # Suites may spread cases out: at most bucket_max per function and bucket (rec.bucket, set by the scenario)
         self.bucket, self.per_bucket = None, {}
         self.bucket_max = getattr(suite, "MAX_PER_BUCKET", 10 ** 9)
+        self.max_case_bytes = getattr(suite, "MAX_CASE_BYTES", 1 << 30)
         self.active = set()
         self._refs = {}
         self.context = {}  # how to rebuild the values passed by reference (a suite's hooks fill it in)
@@ -146,7 +147,10 @@ class Recorder:
                 files_in = snapshot(rec.root, rec.calls_dir / "blobs") if target in rec.fs else None
             except (tagged.Unencodable, TypeError, ValueError, RecursionError):
                 return orig(*a, **kw)
-            key = hashlib.sha256(json.dumps([target, args_in, rec.env(), files_in], sort_keys=True).encode()).hexdigest()
+            text = json.dumps([target, args_in, rec.env(), files_in], sort_keys=True)
+            if len(text) > rec.max_case_bytes:
+                return orig(*a, **kw)
+            key = hashlib.sha256(text.encode()).hexdigest()
             rec.active.add(target)
             outer, buf = sys.stdout, io.StringIO()
             sys.stdout = buf

@@ -40,6 +40,11 @@ def compare_files(exp, got, exp_blobs, got_blobs, out, path="files"):
             out.append((f"{path}:{rel}", "folder" if exp[rel] is None else "file", "folder" if got[rel] is None else "file"))
             continue
         e, g = blob(exp_blobs, exp[rel]), blob(got_blobs, got[rel])
+        if e[:8] == g[:8] == b"\x89PNG\r\n\x1a\n":
+            why = png_close(e, g)
+            if why:
+                out.append((f"{path}:{rel}", "the expected image", why))
+            continue
         try:
             e.decode("utf-8"), g.decode("utf-8")
         except UnicodeDecodeError:
@@ -56,6 +61,23 @@ def compare_files(exp, got, exp_blobs, got_blobs, out, path="files"):
             text_diff(e.decode("utf-8", "replace"), g.decode("utf-8", "replace"), f"{path}:{rel}", out)
         if len(out) > 8:
             return
+
+
+def png_close(e, g):
+    """None when two PNGs match: same size, colour type and palette, and every channel value within 2 (at most
+    0.05% of them further off: antialiasing rounds float coverage); else why not."""
+    try:
+        a, b = tagged.png_pixels(e), tagged.png_pixels(g)
+    except Exception as x:
+        return f"an unreadable PNG ({x})"
+    if a[:10] != b[:10]:
+        return "a different size or format"
+    if len(a) != len(b):
+        return "a different size"
+    far = sum(1 for x, y in zip(a[10:], b[10:]) if abs(x - y) > 2)
+    if far > 0.0005 * (len(a) - 10):
+        return f"{far} of {len(a) - 10} channel values more than 2 off"
+    return None
 
 
 def text_diff(e, g, path, out):

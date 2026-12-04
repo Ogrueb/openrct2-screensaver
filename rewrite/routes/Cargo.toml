@@ -1,0 +1,19 @@
+[package]
+name = "routes"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "routes-driver"
+path = "src/bin/routes-driver.rs"
+
+[[bin]]
+name = "routes-cli"
+path = "src/bin/routes-cli.rs"
+
+[dependencies]
+rctcall = { path = "../rctcall" }
+serde_json = { version = "1", features = ["preserve_order"] }
