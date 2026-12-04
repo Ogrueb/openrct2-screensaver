@@ -48,7 +48,14 @@ merges.
         --out rewrite/runs/p1-leaf/usage-w1.json
     python3 rewrite/tools/coverage_size.py rewrite/runs/p1-leaf/lean/w1-coverage.tsv --out rewrite/runs/p1-leaf/coverage-lines.json
 
-The child `claude -p` needs a credential it can use from the environment (an API key or a signed-in CLI).
-In SC4D's cloud container it had one; in this project's cloud container (2026-12-04) it has none ("no usable
-OAuth, WIF, or API key"), so workers cannot start there as subprocesses. Score each worker before the machine
-that ran it goes away: transcripts live only in its `~/.claude/projects`.
+Worker sign-in: cloud threads started from 4 December 2026 hold no sign-in a child process can inherit
+(a child fails with "no usable OAuth, WIF, or API key"), so the launcher signs each worker in with a
+long-lived token: `claude setup-token` on the owner's PC, saved in the project's cloud environment as
+`RCT_WORKER_OAUTH_TOKEN` (not a `CLAUDE_CODE_` name, which sessions do not receive). `worker_env()` in
+`tools/lean_rust.py` maps it to `CLAUDE_CODE_OAUTH_TOKEN` and drops the host markers (SC4D's workaround,
+4 December 2026). Only threads started after the variable is saved get it; check with
+`[ -n "$RCT_WORKER_OAUTH_TOKEN" ] && echo set`, never print it. Without it, `lean_rust.py` passes the
+environment through, which works where `claude` is signed in (a PC terminal). An API key on promotional
+credits does not work: those credits refuse requests that identify as Claude Code (tested 4 December 2026).
+
+Score each worker before the machine that ran it goes away: transcripts live only in its `~/.claude/projects`.

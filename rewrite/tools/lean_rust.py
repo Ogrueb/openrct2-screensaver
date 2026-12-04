@@ -14,6 +14,23 @@ import json, os, shutil, subprocess, sys, uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+TOKEN_VAR = "RCT_WORKER_OAUTH_TOKEN"
+HOST_MARKERS = ("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST", "CLAUDE_CODE_MCP_SERVE_CHILD", "CLAUDE_CODE_CHILD_SESSION")
+
+
+def worker_env():
+    """The child's environment. Cloud threads started from 4 December 2026 hold no sign-in a child can
+    inherit, so the worker signs in with a long-lived token (`claude setup-token`) saved in the cloud
+    environment as RCT_WORKER_OAUTH_TOKEN (a CLAUDE_CODE_ name is withheld from sessions): it becomes
+    CLAUDE_CODE_OAUTH_TOKEN, and the host markers that tell the CLI to wait for the host's sign-in go.
+    Without the variable (a signed-in CLI on a PC) the environment passes through unchanged."""
+    env = dict(os.environ)
+    token = env.pop(TOKEN_VAR, None)
+    if token:
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = token
+        for name in HOST_MARKERS:
+            env.pop(name, None)
+    return env
 
 
 def main(argv):
@@ -32,6 +49,7 @@ def main(argv):
            "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands",
            "--system-prompt", system, "--tools", "Bash", "--allowedTools", "Bash"]
     if "--dry-run" in argv:
+        print("worker sign-in:", "token from " + TOKEN_VAR if os.environ.get(TOKEN_VAR) else "inherited environment")
         print(f"system prompt: {len(system)} characters, about {len(system) // 4} tokens; cwd {wt}")
         return 0
     prompt = f"Begin {rid} {worker}."
@@ -45,7 +63,7 @@ def main(argv):
                 k += 1
             prev.rename(lean / f"{worker}-stopped{k}.json")
     (lean / f"{worker}.session").write_text(sid + "\n")
-    r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", cwd=str(wt), env=dict(os.environ))
+    r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", cwd=str(wt), env=worker_env())
     out = lean / f"{worker}.json"
     out.write_text(r.stdout if r.stdout.strip() else json.dumps({"exit": r.returncode, "stderr": r.stderr[-2000:]}))
     try:
