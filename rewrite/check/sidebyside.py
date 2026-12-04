@@ -120,6 +120,8 @@ def main():
         for impl, work in impls.items():
             filled = [a.replace("{W}", str(work)).replace("{NAME}", name) for a in argv]
             env_impl = dict(env, RCT_SCREENSAVER_HOME=str(work / "home"))
+            if impl == "rct":  # its data from this checkout, as the Python's, wherever the program sits
+                env_impl["RCT_SCREENSAVER_ROOT"] = str(ROOT)
             code, out, err, took = run("python" if impl == "python" else os.path.abspath(args.rct), filled, env_impl)
             seconds[impl] += took
             results[impl] = (code, normal(out, work), normal(err, work).strip().splitlines()[-1:] if code else [])
