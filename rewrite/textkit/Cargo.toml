@@ -17,3 +17,6 @@ path = "src/bin/textkit-cli.rs"
 [dependencies]
 rctcall = { path = "../rctcall" }
 serde_json = { version = "1", features = ["preserve_order"] }
+toml = { version = "0.8", features = ["preserve_order"] }
+indexmap = "2"
+regex = "1"
