@@ -79,7 +79,7 @@ fn measure(parsed: &cli::Parsed, out: &mut dyn Write) -> Result<()> {
     let playlist_path = parsed.positionals().first().cloned().unwrap_or_default();
     let runs = parsed.int("runs").unwrap_or(5);
     let jitter = parsed.float("jitter").unwrap_or(0.05);
-    let playlist = parse_playlist(&std::fs::read(&playlist_path)?)?;
+    let playlist = parse_playlist(&parkdata::pytext::read_file(&playlist_path)?)?;
     let base_dir = std::path::Path::new(&pytext::abspath(&playlist_path)).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
     let mut overrides = Table::new();
     for item in parsed.list("set") {

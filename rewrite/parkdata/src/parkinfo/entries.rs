@@ -102,7 +102,7 @@ pub fn scan_folder(catalogue: &Catalogue, folder: &str) -> Result<(Vec<Entry>, V
 pub fn main(paths: &[String], out: &mut dyn Write) -> Result<()> {
     for path in paths {
         if Path::new(path).is_file() && !path.to_lowercase().ends_with(".zip") {
-            let data = std::fs::read(path)?;
+            let data = crate::pytext::read_file(path)?;
             let name = path.replace('\\', "/").rsplit('/').next().unwrap_or("").to_owned();
             print_report(&name, &data, out)?;
         } else {

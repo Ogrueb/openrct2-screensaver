@@ -38,7 +38,7 @@ pub fn pull_edits(playlist_path: &str, store_path: &Path) -> Result<Vec<(String,
 /// Writes the editor's edits (by park key, as the plugin saves them) of this playlist's parks into
 /// `<playlist>.views.json`; returns the `(key, reset)` pairs, sorted.
 pub fn merge_edits(playlist_path: &str, stored: Option<&Table>) -> Result<Vec<(String, bool)>> {
-    let playlist = parse_playlist(&fs::read(playlist_path)?)?;
+    let playlist = parse_playlist(&parkdata::pytext::read_file(playlist_path)?)?;
     let parks = match playlist.get("park") {
         None => Vec::new(),
         Some(Value::Array(a)) => a.clone(),
@@ -79,7 +79,7 @@ pub fn merge_edits(playlist_path: &str, stored: Option<&Table>) -> Result<Vec<(S
 /// Moves the editor's playlist properties and park order for this playlist from the storage into the playlist
 /// file; returns whether the storage had an entry for it and the names of what changed.
 pub fn pull_props(playlist_path: &str, store_path: &Path) -> Result<(bool, Vec<String>)> {
-    let playlist = parse_playlist(&fs::read(playlist_path)?)?;
+    let playlist = parse_playlist(&parkdata::pytext::read_file(playlist_path)?)?;
     let name = playlist_name(playlist_path, Some(&playlist))?;
     let store = read_store(store_path)?;
     let props = store
@@ -97,7 +97,7 @@ pub fn pull_props(playlist_path: &str, store_path: &Path) -> Result<(bool, Vec<S
 /// Writes the editor's playlist properties and park order into the playlist file (comments kept where the
 /// TOML writer can; the old file in `<playlist>.bak`); returns the names of what changed.
 pub fn write_props(playlist_path: &str, props: &Table) -> Result<Vec<String>> {
-    let raw_bytes = fs::read(playlist_path)?;
+    let raw_bytes = parkdata::pytext::read_file(playlist_path)?;
     let raw = String::from_utf8(raw_bytes).map_err(|e| Error::value(e.to_string()))?;
     let playlist = parse_playlist(raw.as_bytes())?;
     let data = apply_props(&playlist, props)?;

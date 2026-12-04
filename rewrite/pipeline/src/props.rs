@@ -45,7 +45,7 @@ pub fn playlist_name(playlist_path: &str, playlist: Option<&Table>) -> Result<St
     let playlist = match playlist {
         Some(p) => p,
         None => {
-            read = parse_playlist(&std::fs::read(playlist_path)?)?;
+            read = parse_playlist(&parkdata::pytext::read_file(playlist_path)?)?;
             &read
         }
     };
@@ -351,5 +351,5 @@ pub fn reorder_parks(text: &str, parks: &[Value]) -> Option<String> {
 
 /// A playlist file's table.
 pub fn read_playlist(path: &Path) -> Result<Table> {
-    parse_playlist(&std::fs::read(path)?)
+    parse_playlist(&parkdata::pytext::read_file(path)?)
 }

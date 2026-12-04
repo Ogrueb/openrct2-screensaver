@@ -422,6 +422,8 @@ pub fn resolve_park(entry_in: &Table, index: usize, cx: &Context, out: &mut dyn 
                 _ => return Err(Error::value(format!("{name}: only must be \"all\" or \"rides\""))),
             }
             match opts.get("route").and_then(Value::as_str) {
+                // grid views carry no zoom or angle to price pans by: they keep their pick order
+                Some("circuit") if source != "spots" => {}
                 Some("circuit") => views = circuit_order(&mut views, &ropts)?,
                 Some("picks" | "random") => {
                     if opts.get("circuit_reverse").is_some_and(truthy) && views.len() > 2 {

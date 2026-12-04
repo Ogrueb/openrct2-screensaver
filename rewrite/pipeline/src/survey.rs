@@ -170,7 +170,7 @@ pub fn parks_of(args: &[String]) -> Result<Vec<(String, Option<String>)>> {
     let mut found = Vec::new();
     for item in args {
         if item.to_lowercase().ends_with(".toml") {
-            let playlist = parkdata::profiles::parse_toml(&String::from_utf8_lossy(&fs::read(item)?))?;
+            let playlist = parkdata::profiles::parse_toml(&String::from_utf8_lossy(&parkdata::pytext::read_file(item)?))?;
             let base = Path::new(&pytext::abspath(item)).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
             if let Some(Value::Array(entries)) = playlist.get("park") {
                 for entry in entries {

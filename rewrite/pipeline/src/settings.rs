@@ -502,7 +502,7 @@ pub fn write_park_settings(playlist_path: &Path, props: &Value) -> Result<Vec<St
     let Some(parks) = props.get("parks").and_then(Value::as_object).filter(|p| !p.is_empty()) else {
         return Ok(Vec::new());
     };
-    let text = fs::read(playlist_path)?;
+    let text = parkdata::pytext::read_file(playlist_path)?;
     let playlist = parse_playlist(&text)?;
     let defaults = merged_defaults(playlist.get("views"), None);
     let mut write = |path: &Path, data: &Table| -> parkdata::Result<()> {

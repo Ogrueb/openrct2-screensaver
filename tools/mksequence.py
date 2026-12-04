@@ -2342,7 +2342,8 @@ def resolve_park(entry, index, base_dir, defaults, layout, edits=None, library=N
         elif opts["only"] != "all":
             raise ValueError("%s: only must be \"all\" or \"rides\"" % name)
         if opts["route"] == "circuit":
-            views = circuit_order(views, opts)
+            if source == "spots":  # grid views carry no zoom or angle to price pans by: they keep their pick order
+                views = circuit_order(views, opts)
         elif opts["route"] not in ("picks", "random"):
             raise ValueError("%s: route must be \"circuit\", \"random\" or \"picks\"" % name)
         elif opts["circuit_reverse"] and len(views) > 2:

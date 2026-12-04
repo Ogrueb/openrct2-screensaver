@@ -106,7 +106,7 @@ impl Archive {
         if p.is_dir() {
             walk(p, p, &mut files)?;
         } else if is_zip(path) {
-            let mut zip = zip::ZipArchive::new(fs::File::open(p)?)?;
+            let mut zip = zip::ZipArchive::new(crate::pytext::open_file(p)?)?;
             for i in 0..zip.len() {
                 let entry = zip.by_index_raw(i)?;
                 let name = entry.name().to_owned();
@@ -125,7 +125,7 @@ impl Archive {
                 files.push(Member { name, size: entry.size(), modified: when });
             }
         } else {
-            let meta = fs::metadata(p)?;
+            let meta = fs::metadata(p).map_err(|e| pytext::file_error(e, p))?;
             files.push(Member { name: pytext::basename(path).to_owned(), size: meta.len(), modified: mtime(&meta)? });
         }
         Ok(Archive { path: path.to_owned(), files })
@@ -137,19 +137,19 @@ impl Archive {
             return Ok(fs::read(p.join(name))?);
         }
         if is_zip(&self.path) {
-            let mut zip = zip::ZipArchive::new(fs::File::open(p)?)?;
+            let mut zip = zip::ZipArchive::new(crate::pytext::open_file(p)?)?;
             let mut out = Vec::new();
             zip.by_name(name)?.read_to_end(&mut out)?;
             return Ok(out);
         }
-        Ok(fs::read(p)?)
+        Ok(crate::pytext::read_file(p)?)
     }
 
     fn head(&self, name: &str) -> Result<Vec<u8>> {
         let p = Path::new(&self.path);
         let mut out = Vec::new();
         if is_zip(&self.path) && !p.is_dir() {
-            let mut zip = zip::ZipArchive::new(fs::File::open(p)?)?;
+            let mut zip = zip::ZipArchive::new(crate::pytext::open_file(p)?)?;
             zip.by_name(name)?.take(4).read_to_end(&mut out)?;
         } else {
             let file = if p.is_dir() { p.join(name) } else { p.to_path_buf() };
@@ -211,7 +211,7 @@ pub fn latest<'a>(files: &[&'a Member]) -> Result<&'a Member> {
 pub fn read_park_bytes(path: &str, member: Option<&str>) -> Result<(String, Vec<u8>)> {
     let p = Path::new(path);
     if p.is_file() && !is_zip(path) {
-        return Ok((path.replace('\\', "/").rsplit('/').next().unwrap_or("").to_owned(), fs::read(p)?));
+        return Ok((path.replace('\\', "/").rsplit('/').next().unwrap_or("").to_owned(), crate::pytext::read_file(p)?));
     }
     let archive = Archive::open(path)?;
     let parks = archive.parks()?;

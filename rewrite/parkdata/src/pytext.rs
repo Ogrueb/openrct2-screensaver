@@ -94,3 +94,28 @@ pub fn capitalize_first(word: &str) -> String {
         None => String::new(),
     }
 }
+
+/// An OS error as Python words it for a file: `[Errno 2] No such file or directory: 'path'`, so a message
+/// names the file the way the Python tools' did. Errors without an OS code keep their text.
+pub fn file_error(e: std::io::Error, path: &Path) -> std::io::Error {
+    match e.raw_os_error() {
+        Some(code) => {
+            let full = e.to_string();
+            let msg = full.split(" (os error").next().unwrap_or("");
+            std::io::Error::new(e.kind(), format!("[Errno {code}] {msg}: '{}'", path_text(path)))
+        }
+        None => e,
+    }
+}
+
+/// `fs::read` with a failure that names the file (see `file_error`).
+pub fn read_file(path: impl AsRef<Path>) -> std::io::Result<Vec<u8>> {
+    let path = path.as_ref();
+    std::fs::read(path).map_err(|e| file_error(e, path))
+}
+
+/// `fs::File::open` with a failure that names the file (see `file_error`).
+pub fn open_file(path: impl AsRef<Path>) -> std::io::Result<std::fs::File> {
+    let path = path.as_ref();
+    std::fs::File::open(path).map_err(|e| file_error(e, path))
+}
