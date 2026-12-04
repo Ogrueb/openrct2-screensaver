@@ -52,8 +52,8 @@ v0.5.0 (notes prepared 2026-12-04, `docs/releases/v0.5.0.md`; a minor version: t
 playlists, edits and the patches do not): the engine build ships `rct`, the Python tools rewritten in Rust
 (`rewrite/`; owner, 2026-12-04: releases ship the Rust binaries, the Python stays as a fallback), in place of the
 Python tools and Windows' embedded Python, with the fixes from PR #68 (missing-file errors, grid views under the
-circuit route). Upgrading from v0.4.0 needs the install's `data/screensaver` deleted first, or the registered
-v0.4.0 Python keeps running. The release build applies 0001-0024.
+circuit route). Patch 0020 now lets a registered Python generator inside the shipped folder (v0.4.0's, left by an upgrade)
+give way to the shipped `rct` (owner, 2026-12-04). The release build applies 0001-0024.
 
 - License: GPLv3 (owner, 2026-11-03; `LICENSE`, the plugin's `package.json`).
 - The example parks left the repository (owner, 2026-11-03): `ExampleParks/README.md` lists their
