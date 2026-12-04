@@ -57,6 +57,21 @@ matched by spot in any order, threshold-borderline candidates forgiven, a near-t
 Tested with a mutant driver serving the cache back: shuffled candidate order and 1e-9 noise pass (42/42 cases);
 scores 5% off and a dropped pick fail (0/42).
 
+## Call suites (the full rewrite, 2026-12-04)
+
+`record.py --suite NAME` runs `suites/NAME.py`'s scenarios on the Python with its target functions wrapped and its
+command-line cases, writing the cases to `<data>/calls/NAME/` and the answers to `<data>/cache/NAME/`. `calls.py`
+judges a port (`--driver` for calls, `--cli` for command lines; protocol.md "Call suites"). `calldriver.py` and
+`pycli.py` are the Python behind the same interfaces, for testing a suite (it must pass against itself).
+`tagged.py` holds the value encoding and the comparison.
+
+    python3 rewrite/check/record.py --suite data                       # 2 min
+    python3 rewrite/check/calls.py --suite data --driver "python3 rewrite/check/calldriver.py --suite data" \
+        --cli "python3 $PWD/rewrite/check/pycli.py"
+
+Suites: `data` (batch A: tomlwrite, userdata, livefile, profiles, companions, nedesigns, cameralog, parkinfo's naming
+half), `gen` (batch B: the generator's later stages and districts.py).
+
 ## Excluded
 
 - `z/bad-cut00`: the Python decoder never returns. The frame is cut inside its first block header, and it

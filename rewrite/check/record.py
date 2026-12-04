@@ -14,7 +14,7 @@ A suite is rewrite/check/suites/NAME.py (protocol.md "Call suites"). It defines
   go there; HOME and XDG_CONFIG_HOME point into it), rec.data the data folder, rec.unittests(names) runs
   tools/tests modules, rec.refs(mapping) names large values (id -> name) that cases carry as {"__ref__": name}.
 - CLI (optional): command-line cases, each {"id", "tool", "argv", "files"?, "env"?, "stdin"?, "compare"?}.
-- MAX_PER_FN, judge(case, exp, got) (optional).
+- MAX_PER_FN, MAX_PER_BUCKET (with rec.bucket set by the scenarios), judge(case, exp, got) (optional).
 
 Writes <data>/calls/<suite>/cases.jsonl and blobs/ (inputs: workers may read them), and
 <data>/cache/<suite>/expected.jsonl and blobs/ (answers: hidden from workers).
@@ -104,8 +104,12 @@ class Recorder:
             shutil.rmtree(d, ignore_errors=True)
             (d / "blobs").mkdir(parents=True)
         self.cases, self.answers, self.seen, self.per_fn = [], [], set(), {}
+        # Suites may spread cases out: at most bucket_max per function and bucket (rec.bucket, set by the scenario)
+        self.bucket, self.per_bucket = None, {}
+        self.bucket_max = getattr(suite, "MAX_PER_BUCKET", 10 ** 9)
         self.active = set()
         self._refs = {}
+        self.context = {}  # how to rebuild the values passed by reference (a suite's hooks fill it in)
         self.fs = set(getattr(suite, "FS", ()))
 
     def in_blob(self, b):
@@ -130,7 +134,8 @@ class Recorder:
 
         @functools.wraps(orig)
         def wrapper(*a, **kw):
-            if target in rec.active or rec.per_fn.get(target, 0) >= rec.max:
+            if target in rec.active or rec.per_fn.get(target, 0) >= rec.max or \
+                    rec.per_bucket.get((target, rec.bucket), 0) >= rec.bucket_max:
                 return orig(*a, **kw)
             try:
                 bound = sig.bind(*a, **kw)
@@ -192,8 +197,11 @@ class Recorder:
         self.seen.add(key)
         n = self.per_fn.get(target, 0)
         self.per_fn[target] = n + 1
+        self.per_bucket[(target, self.bucket)] = self.per_bucket.get((target, self.bucket), 0) + 1
         cid = f"{target}/{n:03d}"
         case = {"id": cid, "fn": target, "params": params, "args": args, "env": self.env()}
+        if '"__ref__"' in json.dumps(args):
+            case["refs"] = json.loads(json.dumps(self.context))
         if files is not None:
             case["files"] = files
         self.cases.append(case)

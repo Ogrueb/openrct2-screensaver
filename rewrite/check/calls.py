@@ -175,7 +175,8 @@ def main(argv):
                             pass
                     p.write_bytes(b)
             req = subst({"op": "call", "fn": case["fn"], "params": case["params"], "args": case["args"],
-                         "env": case.get("env", {})}, "$ROOT", str(root))
+                         "env": case.get("env", {}), **({"refs": case["refs"]} if "refs" in case else {})},
+                        "$ROOT", str(root))
             got = driver.ask(req)
             diffs = judge_call(case, exp, got, root, cache_dir / "blobs", got_blobs, suite)
         shutil.rmtree(work, ignore_errors=True)
