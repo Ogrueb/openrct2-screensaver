@@ -1,0 +1,4 @@
+time_utc	suite	cases	passed	failed	note
+2026-12-04T09:39:12+00:00	img	42	42	0	first full run
+2026-12-04T09:40:04+00:00	img	42	42	0	clippy fixes
+2026-12-04T09:40:33+00:00	img	42	42	0	final
