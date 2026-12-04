@@ -131,6 +131,9 @@ def main(argv):
     t0 = time.time()
     scratch = Path(tempfile.mkdtemp(prefix="calls-")).resolve()
     got_blobs = scratch / "blobs"
+    cli = shlex.split(arg(argv, "--cli") or "")
+    if cli and os.path.exists(cli[0]):
+        cli[0] = os.path.abspath(cli[0])  # (the command runs in the case's own folder)
     driver = None
     if "--driver" in argv and any(c.get("kind") != "cli" for c in todo):
         driver = Driver(shlex.split(arg(argv, "--driver")), timeout)
@@ -146,7 +149,7 @@ def main(argv):
         work = scratch / f"w{n}"
         if case.get("kind") == "cli":
             req = prepare_cli(case, work, data, calls_dir / "blobs")
-            ans = run_cli_cmd(shlex.split(arg(argv, "--cli")) + [case["tool"]] + req["argv"], req, work, got_blobs, timeout)
+            ans = run_cli_cmd(cli + [case["tool"]] + req["argv"], req, work, got_blobs, timeout)
             diffs = []
             if ans["exit"] != exp["exit"]:
                 diffs.append(("exit", "success" if exp["exit"] is True else exp["exit"], "success" if ans["exit"] is True else ans["exit"]))
