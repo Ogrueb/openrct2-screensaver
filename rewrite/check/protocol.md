@@ -129,3 +129,67 @@ exactly. Candidates are matched by cell, rotation and spot, in any order. A cand
 when its spot score is within the tolerance of `min_score` or its fill within it of `fill_min`. Picks are compared in
 order; a different pick passes when the expected pick's `lead` is at most 1.01 and the two picks' ranks are within the
 tolerance, and the picks after it are then not compared.
+
+## Call suites (the full rewrite)
+
+A call suite is recorded from the Python itself (`record.py`, suite files in `suites/`): the scenarios run with
+the suite's target functions wrapped, and every call they make is a case, with the Python's answer cached. Cases
+are in `<data>/calls/<suite>/cases.jsonl` (inputs; a port may read them, and their `blobs/`); answers are in
+`<data>/cache/<suite>/` (hidden). `calls.py` judges a port: call cases through a driver, command-line cases
+through the port's command-line program.
+
+### Call cases
+
+Request: `{"op": "call", "fn": "<module>.<function>", "params": [names], "args": [values], "env": {...}}`. `fn`
+names a function of `tools/<module>.py`; `args` are the values bound to its parameters, in order, defaults filled
+in, as tagged values (below). Before the call, set the environment variables `env` lists (`HOME`,
+`XDG_CONFIG_HOME`, `RCT_SCREENSAVER_HOME`) and remove the others of the three. Answer:
+
+- `{"ok": true, "found": true, "result": <the return value, tagged>}`, plus
+  - `"args": [every argument after the call, in order]` when the function changes an argument in place (a list
+    or dict it was given); only the arguments the Python changed are compared;
+  - `"stdout": "<text>"` when the function prints: what it printed (compared like a command's output, below).
+    The driver itself must never print anything else on standard output.
+- `{"ok": false, "found": true, "error": "..."}` where the Python raises an exception (any exception: its type
+  is not compared).
+- `{"ok": false, "found": true, "error": "unsupported"}` for a function the port does not carry: a failure.
+
+Files: a case of a function that reads or writes files (the suite's `FS`) runs in a fresh folder the check makes
+and fills with the files the Python's folder held before the call (paths in the request point into it); after
+the call the check compares the folder's files with the Python's: same paths, JSON files by value (as answers
+are), text files line by line (numbers within the tolerance), other files by their canonical bytes. Files over
+1 MB are neither restored nor compared. The folder's own path inside text files is the same as in requests.
+
+### Tagged values
+
+Plain JSON for None, booleans, integers, finite floats, strings, lists, and dicts whose keys are all strings.
+Otherwise an object with one member:
+
+| Python | Tagged |
+| --- | --- |
+| tuple | `{"__tuple__": [...]}` |
+| set, frozenset | `{"__set__": [...]}` (any order in answers) |
+| dict with a non-string key | `{"__dict__": [[key, value], ...]}` |
+| NaN, ±infinity | `{"__float__": "nan" \| "inf" \| "-inf"}` |
+| bytes, bytearray | `{"__bytes__": "<base64>"}`; in requests, over 4096 bytes: `{"__bytes__": {"path": "<file to read>"}}` |
+| pathlib path | `{"__path__": "..."}` |
+| an object of a project class or argparse.Namespace | `{"__obj__": "<class>", "fields": {...}}` (public attributes) |
+
+In answers a tuple may be a plain list and a path a plain string. `rewrite/rctcall` (Rust) reads and writes these.
+
+### Command-line cases
+
+The port's command-line program is run as `<program> <tool> <argv...>` with `<tool>` the Python tool's name
+(`tomlwrite` for `tools/tomlwrite.py`), in a fresh folder holding the case's files (the working directory),
+`HOME` and `XDG_CONFIG_HOME` pointing into a fresh home folder, `TZ=UTC`. Compared: success (exit status 0) or
+failure, standard output (line by line; numbers within the tolerance, everything else exactly; the folders'
+paths stand as `$ROOT`, `$HOME`, `$REPO`), and the files in the folder afterwards (as for call cases).
+Standard error is not compared.
+
+### Comparison
+
+Numbers by value: integers exactly, a float against any number within 1% relative (1e-9 absolute near zero);
+values that are Unix times (1.5e9-2.5e9 seconds, 1.5e12-2.5e12 milliseconds) within a week. Strings exactly;
+lists item by item; dicts by the same keys (no extra members); sets in any order; bytes by their canonical form
+(a gzip stream by its contents, a .park file by its header less the compressed size and checksum and its body
+uncompressed, a PNG by its header, palette and unfiltered pixels).

@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""Records a call suite: runs the suite's scenarios on the Python with its target functions wrapped, and its
+command-line cases, and writes the cases (visible) and the Python's answers (hidden).
+
+    python3 rewrite/check/record.py --suite NAME [--data DIR] [--max N]
+
+A suite is rewrite/check/suites/NAME.py (protocol.md "Call suites"). It defines
+- TARGETS: functions as "module.function" (tools/<module>.py). Each call the scenarios make is a case
+  (a call made from inside another call of the same function is not); identical calls count once; at most
+  MAX_PER_FN (default 60) per function, the first ones.
+- FS (optional): targets that read or write files. Their cases carry the scratch folder's files before the
+  call, and the answer the files after it.
+- scenarios(rec) (optional): runs Python code that makes the calls. rec.root is the scratch folder (temp files
+  go there; HOME and XDG_CONFIG_HOME point into it), rec.data the data folder, rec.unittests(names) runs
+  tools/tests modules, rec.refs(mapping) names large values (id -> name) that cases carry as {"__ref__": name}.
+- CLI (optional): command-line cases, each {"id", "tool", "argv", "files"?, "env"?, "stdin"?, "compare"?}.
+- MAX_PER_FN, judge(case, exp, got) (optional).
+
+Writes <data>/calls/<suite>/cases.jsonl and blobs/ (inputs: workers may read them), and
+<data>/cache/<suite>/expected.jsonl and blobs/ (answers: hidden from workers).
+"""
+import contextlib, functools, hashlib, importlib, importlib.util, inspect, io, json, os, shutil, subprocess, sys
+import tempfile, unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from common import ROOT, data_dir  # noqa: E402
+import tagged  # noqa: E402
+
+ENV_KEYS = ("HOME", "XDG_CONFIG_HOME", "RCT_SCREENSAVER_HOME")
+SKIP_DIRS = {"__pycache__"}
+
+
+def load_suite(name):
+    spec = importlib.util.spec_from_file_location(f"suite_{name}", HERE / "suites" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def put_blob(folder, b):
+    h = hashlib.sha256(b).hexdigest()
+    p = folder / h[:2] / h
+    if not p.exists():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b)
+    return h
+
+
+BIG_FILE = 1 << 20
+
+
+def snapshot(root, blobs, limit=64 << 20):
+    """{relative path: sha256 of its bytes, or null for an empty folder}, blobs stored. Files over BIG_FILE
+    (park copies) are left out: neither restored for a case nor compared after it. In a text file, the folder's
+own path is written $ROOT."""
+    out, total = {}, 0
+    root = Path(root)
+    rootstr = str(root)
+    if not root.exists():
+        return out
+    for dirpath, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        rel = Path(dirpath).relative_to(root).as_posix()
+        if not files and not dirs and rel != ".":
+            out[rel + "/"] = None
+        for f in sorted(files):
+            p = Path(dirpath) / f
+            if p.is_symlink() or p.stat().st_size > BIG_FILE:
+                continue
+            b = p.read_bytes()
+            if rootstr.encode() in b:
+                try:
+                    b = b.decode("utf-8").replace(rootstr, "$ROOT").encode("utf-8")
+                except UnicodeDecodeError:
+                    pass
+            total += len(b)
+            if total > limit:
+                raise tagged.Unencodable("scratch folder too large")
+            out[(Path(rel) / f).as_posix() if rel != "." else f] = put_blob(blobs, b)
+    return out
+
+
+def subst(v, a, b):
+    """Every string in a JSON value with a replaced by b."""
+    if isinstance(v, str):
+        return v.replace(a, b)
+    if isinstance(v, list):
+        return [subst(x, a, b) for x in v]
+    if isinstance(v, dict):
+        return {subst(k, a, b): subst(x, a, b) for k, x in v.items()}
+    return v
+
+
+class Recorder:
+    def __init__(self, suite, data, max_per_fn):
+        self.suite, self.data = suite, data
+        self.max = max_per_fn
+        self.root = Path(tempfile.mkdtemp(prefix="rec-")).resolve()
+        self.calls_dir = data / "calls" / suite.__name__[6:]
+        self.cache_dir = data / "cache" / suite.__name__[6:]
+        for d in (self.calls_dir, self.cache_dir):
+            shutil.rmtree(d, ignore_errors=True)
+            (d / "blobs").mkdir(parents=True)
+        self.cases, self.answers, self.seen, self.per_fn = [], [], set(), {}
+        self.active = set()
+        self._refs = {}
+        self.fs = set(getattr(suite, "FS", ()))
+
+    def in_blob(self, b):
+        h = put_blob(self.calls_dir / "blobs", b)
+        return str(self.calls_dir / "blobs" / h[:2] / h)
+
+    def refs(self, mapping):
+        self._refs = dict(mapping)
+
+    def norm(self, v):
+        return subst(v, str(self.root), "$ROOT")
+
+    def env(self):
+        return {k: self.norm(os.environ[k]) for k in ENV_KEYS if k in os.environ}
+
+    def wrap(self, target):
+        modname, fname = target.split(".", 1)
+        mod = importlib.import_module(modname)
+        orig = getattr(mod, fname)
+        sig = inspect.signature(orig)
+        rec = self
+
+        @functools.wraps(orig)
+        def wrapper(*a, **kw):
+            if target in rec.active or rec.per_fn.get(target, 0) >= rec.max:
+                return orig(*a, **kw)
+            try:
+                bound = sig.bind(*a, **kw)
+                bound.apply_defaults()
+                params = list(bound.arguments)
+                values = list(bound.arguments.values())
+                args_in = rec.norm(tagged.encode(values, rec._refs, blobs=rec.in_blob))
+                files_in = snapshot(rec.root, rec.calls_dir / "blobs") if target in rec.fs else None
+            except (tagged.Unencodable, TypeError, ValueError, RecursionError):
+                return orig(*a, **kw)
+            key = hashlib.sha256(json.dumps([target, args_in, rec.env(), files_in], sort_keys=True).encode()).hexdigest()
+            rec.active.add(target)
+            outer, buf = sys.stdout, io.StringIO()
+            sys.stdout = buf
+            try:
+                result = orig(*a, **kw)
+            except Exception as e:
+                rec.active.discard(target)
+                sys.stdout = outer
+                outer.write(buf.getvalue())
+                rec.store(target, key, params, args_in, files_in, {"raised": type(e).__name__})
+                raise
+            sys.stdout = outer
+            outer.write(buf.getvalue())
+            rec.active.discard(target)
+            try:
+                ans = {"result": rec.norm(tagged.encode(result, rec._refs))}
+                if buf.getvalue():
+                    ans["stdout"] = rec.norm(buf.getvalue())
+                after = rec.norm(tagged.encode(list(bound.arguments.values()), rec._refs, blobs=rec.in_blob))
+                changed = {str(i): x for i, (x, y) in enumerate(zip(after, args_in)) if x != y}
+                if changed:
+                    ans["argsAfter"] = changed
+                if target in rec.fs:
+                    ans["files"] = snapshot(rec.root, rec.cache_dir / "blobs")
+            except (tagged.Unencodable, RecursionError):
+                return result
+            rec.store(target, key, params, args_in, files_in, ans)
+            return result
+
+        setattr(mod, fname, wrapper)
+        for k, v in list(vars(mod).items()):  # tables of functions ({"Animator": (key, animator_spots)})
+            if isinstance(v, dict):
+                for dk, dv in list(v.items()):
+                    if dv is orig:
+                        v[dk] = wrapper
+                    elif isinstance(dv, tuple) and any(x is orig for x in dv):
+                        v[dk] = tuple(wrapper if x is orig else x for x in dv)
+        for m in list(sys.modules.values()):  # `from module import function` copies
+            try:
+                if m is not mod and getattr(m, fname, None) is orig:
+                    setattr(m, fname, wrapper)
+            except Exception:
+                pass
+
+    def store(self, target, key, params, args, files, ans):
+        if key in self.seen:
+            return
+        self.seen.add(key)
+        n = self.per_fn.get(target, 0)
+        self.per_fn[target] = n + 1
+        cid = f"{target}/{n:03d}"
+        case = {"id": cid, "fn": target, "params": params, "args": args, "env": self.env()}
+        if files is not None:
+            case["files"] = files
+        self.cases.append(case)
+        self.answers.append(dict(ans, id=cid))
+
+    def unittests(self, names):
+        old = os.getcwd()
+        os.chdir(ROOT / "tools")
+        try:
+            loader = unittest.defaultTestLoader
+            suite = loader.discover(str(ROOT / "tools" / "tests"), top_level_dir=str(ROOT / "tools" / "tests")) \
+                if not names else loader.loadTestsFromNames(names)
+            r = unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(suite)
+            print(f"  unittests: {r.testsRun} run, {len(r.failures)} failures, {len(r.errors)} errors", file=sys.stderr)
+        finally:
+            os.chdir(old)
+
+    def run_cli(self, case):
+        """Runs one command-line case on the Python; returns the answer."""
+        work = Path(tempfile.mkdtemp(prefix="cli-")).resolve()
+        try:
+            req = prepare_cli(case, work, self.data, self.calls_dir / "blobs")
+            cmd = [sys.executable, str(ROOT / "tools" / f"{case['tool']}.py")] + req["argv"]
+            return run_cli_cmd(cmd, req, work, self.cache_dir / "blobs")
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+
+def cli_env(work, extra):
+    env = {k: v for k, v in os.environ.items() if k not in ENV_KEYS and not k.startswith("RCT_")}
+    env.update(HOME=str(work / "home"), XDG_CONFIG_HOME=str(work / "home" / ".config"), PYTHONDONTWRITEBYTECODE="1",
+               LC_ALL="C.UTF-8", TZ="UTC")
+    env.update({k: v.replace("$ROOT", str(work / "root")) for k, v in (extra or {}).items()})
+    return env
+
+
+def prepare_cli(case, work, data, blobs):
+    """Makes the case's folder: work/root holds its files; returns argv with $ROOT, $REPO and $DATA filled in."""
+    root = work / "root"
+    root.mkdir(parents=True)
+    (work / "home").mkdir()
+    files = {}
+    for rel, spec in (case.get("files") or {}).items():
+        p = root / rel
+        if rel.endswith("/"):
+            p.mkdir(parents=True, exist_ok=True)
+            continue
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(spec, str):
+            b = spec.encode("utf-8")
+        elif "copy" in spec:
+            b = Path(fill(spec["copy"], root, data)).read_bytes()
+        else:
+            b = (blobs / spec["blob"][:2] / spec["blob"]).read_bytes()
+        p.write_bytes(b)
+        files[rel] = b
+    argv = [fill(a, root, data) for a in case["argv"]]
+    return {"argv": argv, "env": cli_env(work, case.get("env")), "stdin": case.get("stdin")}
+
+
+def fill(s, root, data):
+    return s.replace("$ROOT", str(root)).replace("$REPO", str(ROOT)).replace("$DATA", str(data))
+
+
+def run_cli_cmd(cmd, req, work, blobs, timeout=600):
+    root = work / "root"
+    try:
+        p = subprocess.run(cmd, input=req.get("stdin") or "", capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", cwd=str(root), env=req["env"], timeout=timeout)
+        code, out = p.returncode, p.stdout
+    except subprocess.TimeoutExpired:
+        code, out = "timeout", ""
+    except OSError as e:
+        code, out = f"failed to start: {e}", ""
+    out = out.replace(str(root), "$ROOT").replace(str(work / "home"), "$HOME").replace(str(ROOT), "$REPO").replace("\r\n", "\n")
+    return {"exit": code if isinstance(code, str) else (code == 0), "stdout": out, "files": snapshot(root, blobs)}
+
+
+def main(argv):
+    name = argv[argv.index("--suite") + 1]
+    data = data_dir(argv)
+    suite = load_suite(name)
+    max_per_fn = int(argv[argv.index("--max") + 1]) if "--max" in argv else getattr(suite, "MAX_PER_FN", 60)
+    sys.path.insert(0, str(ROOT / "tools"))
+    rec = Recorder(suite, data, max_per_fn)
+    saved_env = dict(os.environ)
+    os.environ["HOME"] = str(rec.root / "home")
+    os.environ["XDG_CONFIG_HOME"] = str(rec.root / "home" / ".config")
+    os.environ.pop("RCT_SCREENSAVER_HOME", None)
+    (rec.root / "home").mkdir()
+    tempfile.tempdir = str(rec.root)
+    try:
+        for t in getattr(suite, "TARGETS", ()):
+            rec.wrap(t)
+        if hasattr(suite, "scenarios"):
+            with contextlib.redirect_stdout(io.StringIO()):
+                suite.scenarios(rec)
+    finally:
+        tempfile.tempdir = None
+        os.environ.clear()
+        os.environ.update(saved_env)
+    for case in getattr(suite, "CLI", ()):
+        ans = rec.run_cli(case)
+        rec.cases.append(dict(case, kind="cli"))
+        rec.answers.append(dict(ans, id=case["id"]))
+    with open(rec.calls_dir / "cases.jsonl", "w", encoding="utf-8") as f:
+        for c in rec.cases:
+            f.write(json.dumps(c, ensure_ascii=False) + "\n")
+    with open(rec.cache_dir / "expected.jsonl", "w", encoding="utf-8") as f:
+        for a in rec.answers:
+            f.write(json.dumps(a, ensure_ascii=False) + "\n")
+    counts = {}
+    for c in rec.cases:
+        counts[c.get("fn") or "cli:" + c["tool"]] = counts.get(c.get("fn") or "cli:" + c["tool"], 0) + 1
+    for k in sorted(counts):
+        print(f"  {k}: {counts[k]}")
+    missing = [t for t in getattr(suite, "TARGETS", ()) if t not in counts]
+    if missing:
+        print("  no cases for: " + ", ".join(missing))
+    print(f"recorded {len(rec.cases)} cases in {rec.calls_dir}")
+    shutil.rmtree(rec.root, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
