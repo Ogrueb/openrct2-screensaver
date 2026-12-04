@@ -56,7 +56,7 @@ pub fn prepare(
     use_live: bool,
     user_dir: Option<&Path>,
 ) -> Result<Prepared> {
-    let mut playlist = parse_playlist(&fs::read(playlist_path)?)?;
+    let mut playlist = parse_playlist(&parkdata::pytext::read_file(playlist_path)?)?;
     let base_dir = pytext::path_text(Path::new(&pytext::abspath(playlist_path)).parent().unwrap_or(Path::new("")));
     let name = name_of(&playlist, playlist_path)?;
     let live = if use_live { livefile::for_playlist(Path::new(playlist_path), &name, user_dir, false)? } else { None };
@@ -593,7 +593,7 @@ pub fn build(assets: &Assets, request: &Request, mut hear: Option<Hear>, out: &m
 
 /// A build written earlier (`<out>/<name>.result.json`), as the install takes it.
 pub fn load_built(result_path: &str) -> Result<Value> {
-    let mut result: Value = serde_json::from_str(&fs::read_to_string(result_path)?)?;
+    let mut result: Value = serde_json::from_slice(&parkdata::pytext::read_file(result_path)?)?;
     let name = result.get("name").and_then(Value::as_str).ok_or_else(|| Error::value("a result has a name"))?.to_owned();
     let folder = Path::new(&pytext::abspath(result_path)).parent().map(pytext::path_text).unwrap_or_default();
     let dir = pytext::join(&folder, &name);

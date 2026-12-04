@@ -192,7 +192,7 @@ fn view_caption(k: usize, view: &View, raw: &Map<String, Value>, rotation: i64, 
 /// Renders the playlist's views and writes the sheet; the exit status is 1 when a render failed.
 pub fn run(req: &Request, out: &mut dyn Write) -> Result<i32> {
     let size = req.size;
-    let playlist: Value = serde_json::from_slice(&fs::read(req.playlist)?)?;
+    let playlist: Value = serde_json::from_slice(&parkdata::pytext::read_file(req.playlist)?)?;
     let sequence = playlist.get("sequence").and_then(Value::as_str).ok_or_else(|| Error::value("'sequence'"))?.to_owned();
     let scores = scores_of(req.playlist);
     let absolute = PathBuf::from(parkdata::pytext::abspath(req.playlist));

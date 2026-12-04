@@ -94,7 +94,7 @@ fn start(parsed: &cli::Parsed, out: &mut dyn Write) -> Result<(TcpListener, Arc<
     let built = build(&assets, &Request::new(playlist, &sequence), None, out)?;
     let parks: Vec<DrawPark> = built.parks.iter().map(|p| draw_park(p, &built.dir)).collect::<Result<_>>()?;
     let store = Store::new(PathBuf::from(edits_path(playlist)), Some(screen));
-    let playlist_table = pipeline::settings::parse_playlist(&std::fs::read(playlist)?)?;
+    let playlist_table = pipeline::settings::parse_playlist(&parkdata::pytext::read_file(playlist)?)?;
     let options = merged_defaults(playlist_table.get("views"), None);
     let mut timing = serde_json::Map::new();
     for key in ["park_time", "base_views", "view_time", "overview_lead"] {

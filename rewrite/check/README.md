@@ -81,3 +81,18 @@ half), `gen` (batch B: the generator's later stages and districts.py).
 
 The oracle, run as a driver against its own cache right after `--fill`, agreed on every case of both
 suites (two runs of the oracle, 2026-12-04).
+
+## Wider side-by-side check (`wide.py`, 2026-12-04)
+
+`wide.py --rct PATH --data DIR [--shipped DIR]` runs the Python tools and `rct` (and, with --shipped, `rct` from a
+data folder laid out by `tools/mkshipped.py`, without `RCT_SCREENSAVER_ROOT`, as the game runs it) on parks the
+suites never saw: 58 cases of every tool's command line (seven build option sets, the cache, installs, every live
+task the game starts, bakes, bundles, the importer with a stand-in OpenRCT2, the surveys) and 18 failure cases
+(bad TOML, missing or truncated parks, bad options, unknown sequences). Each implementation works in its own copy of
+the playlists; exit codes, printed output and every written file are compared, JSON as data, PNGs by pixels, gzip
+parks and zips by content. `DIR` holds `wide.toml` and the parks and downloads it names (`parks/`, `zips/`).
+
+First run (Linux, 14 library parks not in the suites plus 7 NE downloads with .sv6/.sv4 saves, loose objects and a
+companion script): every output and file the same. What differs by design: the shipped layout does not copy the
+plugin into the user folder (the engine loads it from `<data>/plugin`), deflate bytes in zips and parks, help text
+wrapping, and the wording of crash-type errors (Python's exception text vs the port's). Python ~31 min, rct ~2 min.

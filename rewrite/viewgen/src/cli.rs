@@ -253,7 +253,7 @@ fn tool(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> Result<i32
         writeln!(err, "ModuleNotFoundError: No module named 'PIL'").map_err(input)?;
         return Ok(1);
     }
-    let text = std::fs::read_to_string(&args.playlist).map_err(input)?;
+    let text = String::from_utf8(parkdata::pytext::read_file(&args.playlist).map_err(input)?).map_err(input)?;
     let playlist: Value = serde_json::to_value(text.parse::<toml::Table>().map_err(input)?).map_err(input)?;
     let base_dir = Path::new(&pytext::abspath(&args.playlist)).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
     let mut overrides = Map::new();

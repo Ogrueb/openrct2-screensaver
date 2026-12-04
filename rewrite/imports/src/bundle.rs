@@ -101,7 +101,7 @@ struct Shipped {
 }
 
 fn add_file(z: &mut ZipWriter<fs::File>, path: &Path, member: &str, method: CompressionMethod) -> Result<()> {
-    let bytes = fs::read(path)?;
+    let bytes = parkdata::pytext::read_file(path)?;
     z.start_file(member, SimpleFileOptions::default().compression_method(method).large_file(bytes.len() > 0xFFFF_FFFF))?;
     z.write_all(&bytes)?;
     Ok(())
@@ -121,7 +121,7 @@ pub fn export(
     profile_files: &[String],
     log: &mut dyn Write,
 ) -> Result<Manifest> {
-    let data = parse_playlist(&fs::read(playlist_path)?)?;
+    let data = parse_playlist(&parkdata::pytext::read_file(playlist_path)?)?;
     let base = pytext::path_text(Path::new(&pytext::abspath(playlist_path)).parent().unwrap_or(Path::new("")));
     let name = match data.get("name") {
         Some(Value::String(s)) if !s.is_empty() => s.clone(),
@@ -345,7 +345,7 @@ pub fn import_bundle(
     backup: &mut dyn FnMut(&Path),
     log: &mut dyn Write,
 ) -> Result<Imported> {
-    let mut z = ZipArchive::new(fs::File::open(bundle_path)?)?;
+    let mut z = ZipArchive::new(parkdata::pytext::open_file(bundle_path)?)?;
     let names: Vec<String> = z.file_names().map(str::to_owned).collect();
     for n in &names {
         safe_member(n)?;
