@@ -22,7 +22,7 @@ See README.md for usage.
   view editor on the overlay, `ui/editor-panel.ts`; the stock engine keeps its window; an Events list under the route for timed event views, 2026-11-10, with the park's event settings since 2026-11-15: a row per animation spot and show with an On switch, hold steppers, the default hold and the show's pan share, baked into its profile at the next build, and carried by Copy/Paste; live editing, stage 1 of the live editor (owner 2026-11-09, `docs/enhancements.md` section 2): a drag on the park moves the selected view, the wheel zooms it, a view set from the camera sits at the height of what is at the screen's centre so turns pivot on it (a Fit height button was unclear in the owner's test, 2026-11-10), Ctrl+Z/Ctrl+Y undo; the map on M, `ui/view-map.ts`, 2026-11-10: every view a box or marker with dotted pan lines, drag boxes, corner handle zooms, right-click adds, double-click frames, event views locked; since 2026-11-10 three panes, the owner's design: views with a park dropdown and drag reordering top left, an icon toolbox bottom left, restore points and Playlist properties top right, saved in the game and written to the playlist by `--install`, `docs/screensaver-ui.md` "Editing UI"), settings (a panel with the stock
   options that apply to the mode: window style, light effects, weather gloom; owner 2026-11-02). Icons are
   PNGs drawn by `tools/mkicons.py` at every output size.
-- **Languages:** Python wherever there is a choice (stdlib only). The plugin must be
+- **Languages:** Python wherever there is a choice (stdlib only); the owner lifted that preference on 2026-12-04 (it was for the early rounds), and the rewrite pilot (`rewrite/`) measures porting the tools to Rust. The plugin must be
   JavaScript, so it is TypeScript compiled with Node to a single file.
   Docs and visible text (UI labels, page text, CLI help and messages, logs) use US English; code
   names and API keys follow OpenRCT2's UK spelling (`Colour`, `centre`) (owner, 2026-11-03).
@@ -585,5 +585,11 @@ See README.md for usage.
   background park paused; generator `--park-list`, `--live-new-parks`, `--gallery-details`; park size S/M/L by the built area (under 64, under 128 tiles; owner
   2026-11-16), copies of a park in several folders one tile, a build falls back to a gallery copy of a gone file; owner's test passed 2026-11-16; diagnostics moved to 0025,
   matched by name in the workflow.
+- `rewrite/`: the rewrite pilot (2026-12-04, SC4D's lead/worker method; `rewrite/README.md`): lean `claude -p`
+  workers port Python units to Rust, judged only by `rewrite/check/` (a JSON-lines driver protocol, the Python as
+  oracle, expected answers cached with the test parks in `~/rct-rewrite-data`, outside the repo), priced from
+  transcripts (`score.py`, the lead by `lead_usage.py`) per line of Python (`pysize.py`). Workers sign in with
+  `RCT_WORKER_OAUTH_TOKEN` from the cloud environment (threads from 4 December hold no inheritable sign-in; promotional
+  API credits refuse Claude Code). First run `p1-leaf` (unzstd, then the .park reader): `runs/p1-leaf/HANDOVER.md`.
 - `docs/roadmap.md`: planned work, and what was done with the decisions made on the way.
 - `docs/known-issues.md`: problems in parks or third-party content that the project does not fix.

@@ -22,7 +22,11 @@ A new thread runs it:
    share, lower-bound caveats; then a PR.
 
 Lead cost: in a thread of the 4 December shape the lead's model loop runs outside the container, so
-`~/.claude/projects` holds no lead transcript and `score.py` sees only the workers (checked in the thread
-that built this: the folder had tool results and no transcript). Write `lead_metered: false` into the run's
-usage and the run note, or recover the lead's usage from the thread's session history as SC4D's
-`lead_usage.py` does (PR 325 there; not ported). Every launcher that starts `claude` needs `worker_env()`.
+`~/.claude/projects` holds no lead transcript and `score.py` sees only the workers. Meter the lead with
+`rewrite/tools/lead_usage.py`: page through the thread's own session history (the session-history tool,
+`list_events` on this thread's session with kinds ["assistant"], limit 100, `before_id` back to the run's
+start), save each page as JSON (or copy each message's id, time, model and usage counts into a TSV), then
+`python3 rewrite/tools/lead_usage.py --prices rewrite/tools/prices.json --since <start> --out
+rewrite/runs/p1-leaf/usage-lead.json <pages>`. Do it last, after the final commit, and say so in the note.
+Tested on this thread's own events (two messages priced to the cent as by hand). Every launcher that starts
+`claude` needs `worker_env()`.
