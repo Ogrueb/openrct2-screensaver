@@ -1,49 +1,50 @@
 py_function	file	used	note
-<module>	tools/mksequence.py		
-trimmed_range	tools/mksequence.py		
-content_bounds	tools/mksequence.py		
-slug	tools/mksequence.py		
-park_key	tools/mksequence.py		
-edits_path	tools/mksequence.py		
-load_edits	tools/mksequence.py		
-pinned	tools/mksequence.py		
-save_edits	tools/mksequence.py		
-map_size	tools/mksequence.py		
-angle_weight	tools/mksequence.py		
-resolve_park	tools/mksequence.py		
-Script	tools/mksequence.py		
-write_script	tools/mksequence.py		
-zoom_offset	tools/mksequence.py		
-scale_views	tools/mksequence.py		
-event_facts	tools/mksequence.py		
-park_settings	tools/mksequence.py		
-settings_changes	tools/mksequence.py		
-event_change	tools/mksequence.py		
-park_settings_profiles	tools/mksequence.py		
-write_park_settings	tools/mksequence.py		
-playlist_data	tools/mksequence.py		
-code_version	tools/mksequence.py		
-_digest	tools/mksequence.py		
-ParkCache	tools/mksequence.py		
-prepare	tools/mksequence.py		
-companion_context	tools/mksequence.py		
-changed_parks	tools/mksequence.py		
-gallery_folders	tools/mksequence.py		
-gallery_copy	tools/mksequence.py		
-build	tools/mksequence.py		
-load_built	tools/mksequence.py		
-apply_live_edits	tools/mksequence.py		
-playlist_name	tools/mksequence.py		
-generation_values	tools/mksequence.py		
-apply_generation	tools/mksequence.py		
-apply_props	tools/mksequence.py		
-reorder_parks	tools/mksequence.py		
-<module>	tools/ridesurvey.py		
-survey	tools/ridesurvey.py		
-line	tools/ridesurvey.py		
-parks_of	tools/ridesurvey.py		
-main	tools/ridesurvey.py		
-<module>	tools/viewstability.py		
-same	tools/viewstability.py		
-close_ups	tools/viewstability.py		
-main	tools/viewstability.py		
+<module>	tools/mksequence.py	partial	VIEW_DEFAULTS (defaults.rs/view_defaults.json) and the constants the build uses; module-level state is pipeline::assets::Assets
+trimmed_range	tools/mksequence.py	yes	
+content_bounds	tools/mksequence.py	yes	
+slug	tools/mksequence.py	yes	
+park_key	tools/mksequence.py	yes	
+edits_path	tools/mksequence.py	yes	
+load_edits	tools/mksequence.py	yes	
+pinned	tools/mksequence.py	yes	
+save_edits	tools/mksequence.py	yes	
+map_size	tools/mksequence.py	yes	private map_size in resolve.rs reads the tile chunk's size (no driver entry: no case)
+angle_weight	tools/mksequence.py	yes	
+resolve_park	tools/mksequence.py	yes	
+Script	tools/mksequence.py	yes	script.rs Script, the text lines of script.txt
+write_script	tools/mksequence.py	yes	
+zoom_offset	tools/mksequence.py	yes	settings::zoom_offset (no case)
+scale_views	tools/mksequence.py	yes	settings::scale_views (no case)
+event_facts	tools/mksequence.py	yes	
+park_settings	tools/mksequence.py	yes	
+settings_changes	tools/mksequence.py	yes	
+event_change	tools/mksequence.py	yes	
+park_settings_profiles	tools/mksequence.py	yes	
+write_park_settings	tools/mksequence.py	yes	
+playlist_data	tools/mksequence.py	yes	
+code_version	tools/mksequence.py	yes	hashes the running executable (cache.rs); only compared with itself
+_digest	tools/mksequence.py	yes	cache::digest, sha1 of the sorted-key JSON
+ParkCache	tools/mksequence.py	yes	cache.rs; own file format (.pkl names kept, JSON content), names.json shared
+prepare	tools/mksequence.py	yes	
+companion_context	tools/mksequence.py	yes	
+changed_parks	tools/mksequence.py	yes	build::changed_parks; driver wires `detail` (no case)
+gallery_folders	tools/mksequence.py	yes	
+gallery_copy	tools/mksequence.py	yes	
+build	tools/mksequence.py	yes	
+load_built	tools/mksequence.py	yes	build::load_built (no case)
+apply_live_edits	tools/mksequence.py	yes	
+playlist_name	tools/mksequence.py	yes	
+generation_values	tools/mksequence.py	yes	
+apply_generation	tools/mksequence.py	yes	
+apply_props	tools/mksequence.py	yes	
+reorder_parks	tools/mksequence.py	yes	
+<module>	tools/ridesurvey.py	yes	argparse emulation in cli.rs
+survey	tools/ridesurvey.py	yes	
+line	tools/ridesurvey.py	yes	
+parks_of	tools/ridesurvey.py	yes	
+main	tools/ridesurvey.py	yes	survey::run
+<module>	tools/viewstability.py	yes	MATCH_TILES, MATCH_HEIGHT in stability.rs
+same	tools/viewstability.py	yes	
+close_ups	tools/viewstability.py	yes	
+main	tools/viewstability.py	yes	stability::run
+

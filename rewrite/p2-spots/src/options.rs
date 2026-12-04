@@ -56,6 +56,9 @@ pub struct Options {
     pub rotation: Rotation,
     pub angle_weights: Vec<f64>,
     pub saved_rotation: u32,
+    /// Diagnostic scaling of every spot's score (tools/viewstability): the largest change as a share, and its seed.
+    pub jitter: f64,
+    pub jitter_seed: String,
 }
 
 /// A JSON number, or a string holding one.
@@ -73,6 +76,14 @@ fn whole(value: &Value) -> Option<i64> {
         Value::Number(n) => n.as_i64().or_else(|| n.as_f64().filter(|f| f.abs() < 9e18).map(|f| f.trunc() as i64)),
         Value::String(s) => s.trim().parse().ok(),
         _ => None,
+    }
+}
+
+/// A seed as Python's `%s` writes it.
+fn seed_text(value: &Value) -> String {
+    match value {
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
     }
 }
 
@@ -163,6 +174,8 @@ impl Options {
             rotation,
             angle_weights,
             saved_rotation,
+            jitter: request.get("jitter").map_or(Ok(0.0), |v| number(v).ok_or(SpotsError::BadOption("jitter")))?,
+            jitter_seed: request.get("jitter_seed").map_or_else(|| "0".to_owned(), seed_text),
         })
     }
 
