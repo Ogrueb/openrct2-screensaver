@@ -20,18 +20,18 @@ screensaver.generator ({ available, shipped, python, script, reason }) tells
 a plugin whether a generator can run and why not, so it can gray out its
 build buttons before a click; python holds the program for a native one.
 ---
- src/openrct2-ui/screensaver/Build.cpp       | 171 +++++++++++++++-----
+ src/openrct2-ui/screensaver/Build.cpp       | 185 ++++++++++++++++----
  src/openrct2-ui/screensaver/Build.h         |  13 ++
  src/openrct2-ui/screensaver/Overlay.cpp     |   6 +-
  src/openrct2-ui/scripting/ScScreensaver.hpp |  15 ++
  src/openrct2/scripting/ScriptEngine.cpp     |  20 +++
- 5 files changed, 187 insertions(+), 38 deletions(-)
+ 5 files changed, 201 insertions(+), 38 deletions(-)
 
 diff --git a/src/openrct2-ui/screensaver/Build.cpp b/src/openrct2-ui/screensaver/Build.cpp
-index 2cf6083..f2af2d4 100644
+index 2cf6083..f1c0bb6 100644
 --- a/src/openrct2-ui/screensaver/Build.cpp
 +++ b/src/openrct2-ui/screensaver/Build.cpp
-@@ -108,53 +108,123 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -108,53 +108,137 @@ namespace OpenRCT2::Ui::Screensaver::Build
              return true;
          }
  
@@ -57,10 +57,8 @@ index 2cf6083..f2af2d4 100644
 +
 +        // A native generator's program: absolute, an existing file named as the generator's program.
 +        bool IsNativeGenerator(const fs::path& program)
-         {
--            auto path = Path::Combine(ScreensaverFolder(), "generator.json");
-             std::error_code ec;
--            if (!fs::is_regular_file(fs::u8path(path), ec))
++        {
++            std::error_code ec;
 +            return program.is_absolute() && fs::is_regular_file(program, ec)
 +                && program.filename() == fs::u8path(kNativeGenerator);
 +        }
@@ -68,8 +66,10 @@ index 2cf6083..f2af2d4 100644
 +        // A Python interpreter found where it is acceptable: absolute, existing, not a folder. Not
 +        // is_regular_file: the Microsoft Store's python.exe is an app execution alias.
 +        bool IsPython(const fs::path& python)
-+        {
-+            std::error_code ec;
+         {
+-            auto path = Path::Combine(ScreensaverFolder(), "generator.json");
+             std::error_code ec;
+-            if (!fs::is_regular_file(fs::u8path(path), ec))
 +            return python.is_absolute() && fs::exists(python, ec) && !fs::is_directory(python, ec);
 +        }
 +
@@ -78,6 +78,13 @@ index 2cf6083..f2af2d4 100644
 +        {
 +            auto data = GetContext()->GetPlatformEnvironment().GetDirectoryPath(DirBase::openrct2);
 +            return Path::Combine(data, "screensaver");
++        }
++
++        // Whether a path lies inside the shipped generator's folder.
++        bool InShippedFolder(const fs::path& path)
++        {
++            auto relative = path.lexically_normal().lexically_relative(fs::u8path(ShippedFolder()).lexically_normal());
++            return !relative.empty() && *relative.begin() != fs::path("..");
 +        }
 +
 +        // The generator shipped with the game, or nullopt with the reason.
@@ -99,7 +106,8 @@ index 2cf6083..f2af2d4 100644
 +
 +        // The generator registered by its installer (screensaver/generator.json), else the one shipped
 +        // with the game when there is one; or nullopt with the reason. A registered generator whose
-+        // Python or script is gone (an install moved or removed) gives way to the shipped one.
++        // Python or script is gone (an install moved or removed), or a Python one inside the shipped
++        // folder (an earlier release's), gives way to the shipped one.
 +        std::optional<Generator> ReadGenerator(std::string& error)
 +        {
 +            auto path = Path::Combine(ScreensaverFolder(), "generator.json");
@@ -149,6 +157,12 @@ index 2cf6083..f2af2d4 100644
 +                        !script.is_absolute() || !fs::is_regular_file(script, ec)
 +                        || script.filename() != fs::u8path("mksequence.py"))
 +                        registeredError = "Generator not found: " + generator.script;
++                    else if (InShippedFolder(script) && ShippedGenerator(registeredError))
++                    {
++                        // A Python generator an earlier release shipped in the data folder, left behind by an
++                        // upgrade: the native generator shipped now replaces it.
++                        registeredError.clear();
++                    }
 +                    else
 +                    {
 +                        // The repository's root: the generator's folder's parent (tools/mksequence.py).
@@ -187,7 +201,7 @@ index 2cf6083..f2af2d4 100644
          }
  
          void Finish(int32_t exitCode, const std::string& error)
-@@ -357,8 +427,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -357,8 +441,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
              std::error_code ec;
              fs::create_directories(fs::u8path(folder), ec);
              auto user = GetContext()->GetPlatformEnvironment().GetDirectoryPath(DirBase::user);
@@ -197,7 +211,7 @@ index 2cf6083..f2af2d4 100644
              std::vector<std::string> args = { generator->python, generator->script };
              args.insert(args.end(), extra.begin(), extra.end());
              args.push_back("--user-dir");
-@@ -444,6 +513,20 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -444,6 +527,20 @@ namespace OpenRCT2::Ui::Screensaver::Build
          }
      } // namespace
  
@@ -218,7 +232,7 @@ index 2cf6083..f2af2d4 100644
      bool Start(const std::string& sequence, std::string& error)
      {
          if (!IsSequenceName(sequence))
-@@ -569,6 +652,20 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -569,6 +666,20 @@ namespace OpenRCT2::Ui::Screensaver::Build
              }
              return (name.empty() ? u8string(fallback) : name) + extension;
          }
@@ -239,7 +253,7 @@ index 2cf6083..f2af2d4 100644
      } // namespace
  
      bool AddPark(const std::string& sequence, bool& cancelled, std::string& error)
-@@ -585,7 +682,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -585,7 +696,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
          desc.Type = Ui::FileDialogType::open;
          desc.Title = "Add a park to the playlist";
          desc.InitialDirectory = ParkFolder();
@@ -248,7 +262,7 @@ index 2cf6083..f2af2d4 100644
          u8string path;
          try
          {
-@@ -608,7 +705,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -608,7 +719,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
              error = "Not a file: " + path;
              return false;
          }
@@ -257,7 +271,7 @@ index 2cf6083..f2af2d4 100644
      }
  
      bool NewPlaylist(bool& cancelled, std::string& error)
-@@ -639,7 +736,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -639,7 +750,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
              return false;
          }
          ParkFolder() = path;

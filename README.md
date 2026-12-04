@@ -73,8 +73,8 @@ python tools/mksequence.py playlists/example.toml --install
 
 Pass `--user-dir` if your OpenRCT2 user folder is not `Documents\OpenRCT2`.
 
-Upgrading: delete the install's `data\screensaver` folder, then extract the new engine build over the old
-one (from v0.4.0 this matters: while its Python is left there, the game keeps running it instead of `rct`). If you installed with the settings page or
+Upgrading: extract the new engine build over the old one (from v0.4.0, the game then runs `rct` in place of the
+Python left in `data\screensaver`; its `tools` and `python` folders can be deleted). If you installed with the settings page or
 `--install`, run Install again too (the plugin in your user folder replaces the engine's; its icons and
 the companion scripts are replaced; views you set in the editor are kept, see "Setting views by hand").
 Without it, delete `Documents\OpenRCT2\plugin\rct-screensaver.js` once to play the engine's own copy.

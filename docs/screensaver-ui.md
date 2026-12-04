@@ -497,7 +497,8 @@ stock sequence with nothing on top, and every build button failed after a click 
 - **Which generator runs.** The one `screensaver/generator.json` names (an install or the generator itself
   writes it): a Python and its `mksequence.py` (`mksequence.py --install` from a source checkout), or `rct` with
   the script `mksequence` (`rct mksequence --install`), run in its own folder. When there is none, or the
-  program or script it names is gone, the shipped `rct`.
+  program or script it names is gone, or it is a Python generator inside the shipped folder (v0.4.0's, left
+  by an upgrade), the shipped `rct`.
 - **The plugin knows before a click.** `screensaver.generator` (`available`, `shipped`, `python`, `script`,
   `reason`), asked every 5 s (`builder.generator`): without one, Build and play, New playlist, Duplicate, Add
   park, Import and Export are gray and their tooltips give the engine's reason ("Python 3.11 or newer is
