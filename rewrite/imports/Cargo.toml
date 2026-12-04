@@ -1,0 +1,27 @@
+[package]
+name = "imports"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "imports-driver"
+path = "src/bin/imports-driver.rs"
+
+[[bin]]
+name = "imports-cli"
+path = "src/bin/imports-cli.rs"
+
+[dependencies]
+rctcall = { path = "../rctcall" }
+serde_json = { version = "1", features = ["preserve_order"] }
+parkread = { path = "../p1-leaf" }
+parkdata = { path = "../parkdata" }
+textkit = { path = "../textkit" }
+serde = { version = "1", features = ["derive"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+sha2 = "0.10"
+indexmap = { version = "2", features = ["serde"] }
+regex = "1"

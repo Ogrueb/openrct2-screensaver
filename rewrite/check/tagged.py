@@ -177,6 +177,14 @@ def decode(v, ref=None):
             if v["__obj__"] == "Namespace":
                 import argparse
                 return argparse.Namespace(**{k: decode(x, ref) for k, x in v["fields"].items()})
+            import sys
+            for m in list(sys.modules.values()):  # a project class: made again from its fields
+                cls = getattr(m, v["__obj__"], None)
+                if isinstance(cls, type) and (getattr(m, "__file__", "") or "").replace("\\", "/").find("/tools/") >= 0:
+                    obj = cls.__new__(cls)
+                    for k, x in v["fields"].items():
+                        setattr(obj, k, decode(x, ref))
+                    return obj
             raise Unencodable("object")
         return {k: decode(x, ref) for k, x in v.items()}
     return v
@@ -189,14 +197,18 @@ def num(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
+ISO_TIME = __import__("re").compile(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?")
+
+
 def is_time(x):
-    """Unix times in seconds or milliseconds (written by the code from the clock): compared within a week."""
-    return 1.5e9 <= x <= 2.5e9 or 1.5e12 <= x <= 2.5e12
+    """Unix times in seconds, milliseconds or nanoseconds (written by the code from the clock, or a file's time):
+    compared within a week."""
+    return 1.5e9 <= x <= 2.5e9 or 1.5e12 <= x <= 2.5e12 or 1.5e18 <= x <= 2.5e18
 
 
 def close(e, g, tol=TOL):
     if is_time(e) and is_time(g):
-        return abs(e - g) <= (7 * 86400 if e < 1e11 else 7 * 86400000)
+        return abs(e - g) <= 7 * 86400 * (1 if e < 1e11 else 1000 if e < 1e14 else 10 ** 9)
     if isinstance(e, int) and isinstance(g, int):
         return e == g
     if e == g:
@@ -247,6 +259,14 @@ def _same(e, g, path, out, tol, limit):
         if not close(e, g, tol):
             out.append((path, _short(e), _short(g)))
         return
+    if isinstance(e, str) and isinstance(g, str) and e != g and ISO_TIME.fullmatch(e) and ISO_TIME.fullmatch(g):
+        import datetime
+        a, b = (datetime.datetime.fromisoformat(x.replace("Z", "+00:00")).replace(tzinfo=None) for x in (e, g))
+        if abs((a - b).total_seconds()) > 7 * 86400:
+            out.append((path, _short(e), _short(g)))
+        return
+    if isinstance(e, dict) and set(e) == {"__ref__"}:
+        return  # park data the case passes by reference: an answer holding it is not compared there
     if isinstance(e, dict) and isinstance(g, dict):
         if set(e) == {"__float__"} or set(g) == {"__float__"}:
             if e != g:

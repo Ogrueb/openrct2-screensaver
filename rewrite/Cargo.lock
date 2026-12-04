@@ -126,6 +126,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
+name = "frames"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "rctcall",
+ "serde_json",
+]
+
+[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -142,6 +151,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
+name = "icons"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "rctcall",
+ "regex",
+ "serde_json",
+]
+
+[[package]]
+name = "imports"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "parkdata",
+ "parkread",
+ "rctcall",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "textkit",
+ "zip",
+]
+
+[[package]]
 name = "indexmap"
 version = "2.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -149,6 +184,8 @@ checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
 dependencies = [
  "equivalent",
  "hashbrown",
+ "serde",
+ "serde_core",
 ]
 
 [[package]]
@@ -162,6 +199,14 @@ name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+
+[[package]]
+name = "livetasks"
+version = "0.1.0"
+dependencies = [
+ "rctcall",
+ "serde_json",
+]
 
 [[package]]
 name = "log"
@@ -209,6 +254,22 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "perftools"
+version = "0.1.0"
+dependencies = [
+ "rctcall",
+ "serde_json",
+]
+
+[[package]]
+name = "pipeline"
+version = "0.1.0"
+dependencies = [
+ "rctcall",
+ "serde_json",
 ]
 
 [[package]]
@@ -264,6 +325,26 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "renders"
+version = "0.1.0"
+dependencies = [
+ "rctcall",
+ "serde_json",
+]
+
+[[package]]
+name = "routes"
+version = "0.1.0"
+dependencies = [
+ "parkdata",
+ "parkread",
+ "rctcall",
+ "serde",
+ "serde_json",
+ "spots",
+]
 
 [[package]]
 name = "serde"
@@ -452,6 +533,20 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "viewgen"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "parkdata",
+ "parkread",
+ "rctcall",
+ "serde",
+ "serde_json",
+ "spots",
+ "toml",
+]
 
 [[package]]
 name = "winnow"

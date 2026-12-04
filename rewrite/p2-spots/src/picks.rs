@@ -18,6 +18,10 @@ pub struct Pick {
     pub rank: f64,
     pub lead: Option<f64>,
     pub hold_score: f64,
+    /// The spacing factor, the detail weight and the picks already made at its zoom, as ranked.
+    pub spacing: f64,
+    pub detail: f64,
+    pub turn: usize,
 }
 
 /// A view already chosen, the overview included.
@@ -118,7 +122,7 @@ pub fn choose(pool: &Pool, options: &Options) -> Result<Vec<Pick>> {
         rotation: auto.then_some(saved),
         overview: true,
     }];
-    let mut picks: Vec<(i32, Candidate, f64, Option<f64>, usize)> = Vec::new();
+    let mut picks: Vec<(i32, Candidate, f64, Option<f64>, Ranked)> = Vec::new();
 
     while (picks.len() as i64) + 1 < budget {
         let used = |zoom: i32| picks.iter().filter(|p| p.0 == zoom).count();
@@ -167,7 +171,7 @@ pub fn choose(pool: &Pool, options: &Options) -> Result<Vec<Pick>> {
         let lead = runner_up.filter(|r| r.rank != 0.0).map(|r| top.rank / r.rank);
         let c = levels.get_mut(&top.zoom).map(|cells| cells.remove(top.index)).ok_or(SpotsError::Degenerate("lost a level"))?;
         chosen.push(Chosen { at: c.aim, cell: c.cell, rotation: c.rotation, overview: false });
-        picks.push((top.zoom, c, top.rank, lead, top.turn));
+        picks.push((top.zoom, c, top.rank, lead, top));
     }
 
     // Hold scores: the pick's own score, plus the scores of spots culled for being near it.
@@ -199,7 +203,7 @@ pub fn choose(pool: &Pool, options: &Options) -> Result<Vec<Pick>> {
         .into_iter()
         .zip(holds)
         .enumerate()
-        .map(|(n, ((zoom, candidate, rank, lead, _turn), hold_score))| {
+        .map(|(n, ((zoom, candidate, rank, lead, ranked), hold_score))| {
             let rotation = match &options.rotation {
                 Rotation::Auto => candidate.rotation.map_or(0, i64::from),
                 Rotation::Keep => i64::from(saved),
@@ -216,6 +220,9 @@ pub fn choose(pool: &Pool, options: &Options) -> Result<Vec<Pick>> {
                 rank,
                 lead,
                 hold_score,
+                spacing: ranked.spacing,
+                detail: ranked.detail,
+                turn: ranked.turn,
             }
         })
         .collect())

@@ -1,0 +1,29 @@
+py_function	file	used	note
+<module>	tools/importparks.py	yes	constants in importer.rs/owners.rs; Python argparse/__doc__ help text approximated in imports-cli
+downloads	tools/importparks.py	yes	importer::downloads
+download_name	tools/importparks.py	yes	
+file_slug	tools/importparks.py	yes	ASCII-only word rule by hand
+object_id	tools/importparks.py	yes	non-text parkobj id counts as none
+load_owners	tools/importparks.py	yes	owners::load_owners
+save_owners	tools/importparks.py	yes	
+installed_objects	tools/importparks.py	yes	walk in directory order like os.walk
+install_objects	tools/importparks.py	yes	no driver case; used by import_one and install_loose
+convert	tools/importparks.py	yes	convert::convert, subprocess with 900 s timeout
+gzipped	tools/importparks.py	yes	
+park_facts	tools/importparks.py	yes	uses parkread's section readers (re-exported)
+known_hashes	tools/importparks.py	yes	
+import_one	tools/importparks.py	yes	ImportState replaces the Namespace
+name_parks	tools/importparks.py	yes	
+toml_string	tools/importparks.py	yes	
+write_playlist	tools/importparks.py	yes	
+run	tools/importparks.py	yes	importer::run with a Write for echo
+install_loose	tools/importparks.py	yes	library only, no case
+main	tools/importparks.py	yes	imports-cli importparks
+<module>	tools/bundle.py	yes	constants in importer.rs/owners.rs; Python argparse/__doc__ help text approximated in imports-cli
+sha256	tools/bundle.py	yes	
+export	tools/bundle.py	yes	bundle::export; covered by cli:bundle-export
+find_park	tools/bundle.py	yes	
+safe_member	tools/bundle.py	yes	
+import_bundle	tools/bundle.py	yes	bundle::import_bundle; covered by cli:bundle-import
+main	tools/bundle.py	yes	imports-cli importparks
+

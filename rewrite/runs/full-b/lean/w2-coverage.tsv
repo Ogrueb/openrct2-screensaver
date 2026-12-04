@@ -1,0 +1,32 @@
+py_function	file	used	note
+spot_zoom	tools/mksequence.py	yes	events::spot_zoom
+companion_views	tools/mksequence.py	yes	events::companion_views over parkdata's animation_spots and find_show
+cue_text	tools/mksequence.py	yes	events::cue_text (no case reaches it)
+is_cut	tools/mksequence.py	yes	View::is_cut
+place_cuts	tools/mksequence.py	yes	events::place_cuts
+place_shows	tools/mksequence.py	yes	events::place_shows
+pan_tolerance	tools/mksequence.py	yes	Opts::tolerance
+plan_pan	tools/mksequence.py	yes	pans::plan_pan
+pan_pairs	tools/mksequence.py	yes	pans::pan_pairs / pan_pairs_of (indices instead of views)
+stretch_pans	tools/mksequence.py	yes	pans::stretch_pans
+pan_speeds	tools/mksequence.py	yes	pans::pan_speeds
+convex_hull	tools/mksequence.py	yes	geometry::convex_hull
+box_hull	tools/mksequence.py	yes	geometry::box_hull
+outside_share	tools/mksequence.py	yes	geometry::outside_share
+track_parts	tools/mksequence.py	yes	track::track_parts
+track_run	tools/mksequence.py	yes	track::track_run, accept is a closure
+ride_pans	tools/mksequence.py	yes	rides::ride_pans
+route_cost	tools/mksequence.py	yes	circuit::route_cost
+in_route	tools/mksequence.py	yes	View::in_route
+route_stops	tools/mksequence.py	yes	circuit::route_stops
+route_legs	tools/mksequence.py	yes	circuit::route_legs
+circuit_order	tools/mksequence.py	yes	circuit::circuit_order
+path_fill	tools/mksequence.py	yes	placement::path_fill
+pan_length	tools/mksequence.py	yes	geometry::pan_length
+nudge_pans	tools/mksequence.py	yes	placement::nudge_pans
+bead_views	tools/mksequence.py	yes	placement::bead_views
+pan_timing	tools/mksequence.py	yes	pans::pan_timing
+park_duration	tools/mksequence.py	yes	pans::park_duration
+route_metrics	tools/mksequence.py	yes	circuit::route_metrics
+screen_point	tools/mksequence.py	yes	geometry::screen_point
+

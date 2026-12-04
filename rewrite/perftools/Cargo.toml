@@ -1,0 +1,19 @@
+[package]
+name = "perftools"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "perftools-driver"
+path = "src/bin/perftools-driver.rs"
+
+[[bin]]
+name = "perftools-cli"
+path = "src/bin/perftools-cli.rs"
+
+[dependencies]
+rctcall = { path = "../rctcall" }
+serde_json = { version = "1", features = ["preserve_order"] }
