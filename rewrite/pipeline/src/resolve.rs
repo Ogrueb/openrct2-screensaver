@@ -70,7 +70,7 @@ fn map_size(park: &ParkFile) -> Result<(i64, i64)> {
 }
 
 /// The ride of every track element, hidden ones too: `(x, y, ride)`.
-fn all_track(park: &ParkFile) -> Result<Track> {
+pub fn all_track(park: &ParkFile) -> Result<Track> {
     let mut cursor = park.chunk(CHUNK_TILES).ok_or_else(|| Error::value("the park has no tile chunk"))?;
     cursor.u32()?;
     cursor.u32()?;

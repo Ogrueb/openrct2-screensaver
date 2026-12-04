@@ -18,7 +18,7 @@ use crate::pyval::{as_key_int, float_value, get, items, py_eq, remove, to_float,
 use crate::{pyjson, pytext};
 
 const UTILITY_PLUGINS: [&str; 1] = ["Peep Editor"];
-const FILE_PREFIX: &str = "rct-screensaver-companion-";
+pub const FILE_PREFIX: &str = "rct-screensaver-companion-";
 const ADVANCEDTRACK_LOCK: i64 = 50;
 const STORAGE_KEYS: [(&str, &str); 2] = [("AdvancedTrack", "Oli414.AdvancedTrack"), ("AnimationService Spacek", "AnimationService")];
 

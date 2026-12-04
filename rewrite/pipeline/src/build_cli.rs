@@ -36,7 +36,13 @@ const LATER: [(&str, &str); 14] = [
     ("openrct2", "--openrct2"),
 ];
 
-fn spec() -> Spec {
+/// The `--user-dir` help, naming the folder the game uses by default.
+pub fn user_dir_help() -> &'static str {
+    // (a command line builds its parser once)
+    Box::leak(format!("OpenRCT2 user directory (default: {})", parkdata::userdata::openrct2_dir().display()).into_boxed_str())
+}
+
+pub fn spec() -> Spec {
     let layouts: Vec<&'static str> = Layout::NAMES.to_vec();
     Spec::new("mksequence.py", DESCRIPTION)
         .positional("playlist", Nargs::ZeroOrOne, "the playlist (TOML); not with --install-built")
@@ -57,7 +63,7 @@ fn spec() -> Spec {
         .option(Arg::value(&["--seed"], "seed", "SEED").typed(Type::Int).help("seed for order = 'shuffle'"))
         .option(Arg::value(&["--layout"], "layout", "LAYOUT").choices(&layouts).help("overrides the playlist's layout (default: plugin)"))
         .option(Arg::flag(&["--install"], "install").help("install into OpenRCT2's user directory"))
-        .option(Arg::value(&["--user-dir"], "user_dir", "USER_DIR").help("OpenRCT2 user directory (default: the game's own)"))
+        .option(Arg::value(&["--user-dir"], "user_dir", "USER_DIR").help(user_dir_help()))
         .option(Arg::flag(&["--force"], "force").help("install even if OpenRCT2 appears to be running"))
         .option(Arg::value(&["--cache"], "cache", "DIR").help("keep each resolved park here and take unchanged ones from it on the next build, so editing one park rebuilds that park alone (the settings page uses one)"))
         .option(Arg::flag(&["--ignore-edits"], "ignore_edits").help("play the playlist's own or generated views: views from the editor are still moved into the views file, but not used"))

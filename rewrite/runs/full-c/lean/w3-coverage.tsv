@@ -1,49 +1,49 @@
 py_function	file	used	note
-openrct2_running	tools/mksequence.py		
-read_store	tools/mksequence.py		
-pull_edits	tools/mksequence.py		
-merge_edits	tools/mksequence.py		
-pull_props	tools/mksequence.py		
-write_props	tools/mksequence.py		
-update_plugin_store	tools/mksequence.py		
-check_installable	tools/mksequence.py		
-register_generator	tools/mksequence.py		
-write_playlists_list	tools/mksequence.py		
-write_json_atomic	tools/mksequence.py		
-live_build_paths	tools/mksequence.py		
-live_build	tools/mksequence.py		
-task_result_path	tools/mksequence.py		
-registered_playlist	tools/mksequence.py		
-bake_live	tools/mksequence.py		
-user_profile_files	tools/mksequence.py		
-task_runner	tools/mksequence.py		
-live_export	tools/mksequence.py		
-live_import	tools/mksequence.py		
-toml_string	tools/mksequence.py		
-entry_file	tools/mksequence.py		
-write_playlist_text	tools/mksequence.py		
-add_park_entry	tools/mksequence.py		
-new_playlist_target	tools/mksequence.py		
-registered_playlists	tools/mksequence.py		
-forget_old_live	tools/mksequence.py		
-task_failed	tools/mksequence.py		
-import_downloads	tools/mksequence.py		
-objects_notes	tools/mksequence.py		
-needs_import	tools/mksequence.py		
-read_park_list	tools/mksequence.py		
-add_one_park	tools/mksequence.py		
-live_add	tools/mksequence.py		
-draft_name	tools/mksequence.py		
-live_new	tools/mksequence.py		
-live_new_parks	tools/mksequence.py		
-gallery_park_details	tools/mksequence.py		
-gallery_details	tools/mksequence.py		
-live_copy	tools/mksequence.py		
-install_companions	tools/mksequence.py		
-install	tools/mksequence.py		
-main	tools/mksequence.py		
-<module>	tools/bakelive.py		
-describe	tools/bakelive.py		
-bake	tools/bakelive.py		
-main	tools/bakelive.py		
-userdir_default	tools/bakelive.py		
+openrct2_running	tools/mksequence.py	yes	registry.rs: pgrep -ix openrct2
+read_store	tools/mksequence.py	yes	store.rs
+pull_edits	tools/mksequence.py	yes	edits.rs
+merge_edits	tools/mksequence.py	yes	edits.rs
+pull_props	tools/mksequence.py	yes	edits.rs
+write_props	tools/mksequence.py	yes	edits.rs
+update_plugin_store	tools/mksequence.py	yes	store.rs, StoreUpdate struct instead of the result dict
+check_installable	tools/mksequence.py	yes	registry.rs
+register_generator	tools/mksequence.py	yes	registry.rs; python = livetasks-cli path, script = "mksequence"
+write_playlists_list	tools/mksequence.py	yes	registry.rs
+write_json_atomic	tools/mksequence.py	yes	fsutil.rs
+live_build_paths	tools/mksequence.py	yes	registry.rs
+live_build	tools/mksequence.py	yes	live.rs; Report struct, progress callback
+task_result_path	tools/mksequence.py	yes	registry.rs
+registered_playlist	tools/mksequence.py	yes	registry.rs
+bake_live	tools/mksequence.py	yes	live.rs
+user_profile_files	tools/mksequence.py	yes	transfer.rs
+task_runner	tools/mksequence.py	yes	task.rs: Task struct (note, write) replaces the closure pair
+live_export	tools/mksequence.py	yes	transfer.rs
+live_import	tools/mksequence.py	yes	transfer.rs
+toml_string	tools/mksequence.py	yes	re-export of imports::importer::toml_string
+entry_file	tools/mksequence.py	yes	playlists.rs
+write_playlist_text	tools/mksequence.py	yes	playlists.rs
+add_park_entry	tools/mksequence.py	yes	playlists.rs
+new_playlist_target	tools/mksequence.py	yes	playlists.rs
+registered_playlists	tools/mksequence.py	yes	registry.rs
+forget_old_live	tools/mksequence.py	yes	playlists.rs
+task_failed	tools/mksequence.py	yes	task.rs Task::failed (no driver arm: takes callables)
+import_downloads	tools/mksequence.py	yes	parks.rs (no driver arm: takes a callable)
+objects_notes	tools/mksequence.py	yes	parks.rs (no driver arm: takes a callable)
+needs_import	tools/mksequence.py	yes	parks.rs
+read_park_list	tools/mksequence.py	yes	parks.rs
+add_one_park	tools/mksequence.py	yes	parks.rs (no driver arm: takes a callable)
+live_add	tools/mksequence.py	yes	parks.rs
+draft_name	tools/mksequence.py	yes	parks.rs
+live_new	tools/mksequence.py	yes	parks.rs
+live_new_parks	tools/mksequence.py	yes	parks.rs
+gallery_park_details	tools/mksequence.py	yes	gallery.rs, Details struct
+gallery_details	tools/mksequence.py	yes	gallery.rs
+live_copy	tools/mksequence.py	yes	parks.rs
+install_companions	tools/mksequence.py	yes	install.rs
+install	tools/mksequence.py	yes	install.rs
+main	tools/mksequence.py	yes	cli.rs (mksequence) over pipeline::cli and build_cli::report
+<module>	tools/bakelive.py	yes	bakelive.rs: spec and run
+describe	tools/bakelive.py	yes	bakelive.rs; local time shown as UTC
+bake	tools/bakelive.py	yes	bakelive.rs
+main	tools/bakelive.py	yes	bakelive.rs run / jobs_and_bake
+userdir_default	tools/bakelive.py	yes	pipeline::build_cli::user_dir_help names the default
