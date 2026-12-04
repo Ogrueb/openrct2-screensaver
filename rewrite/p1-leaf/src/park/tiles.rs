@@ -307,8 +307,8 @@ pub fn tracks(mut cursor: Cursor<'_>) -> Result<TrackSurvey> {
 pub struct TileStats {
     pub map_size: (u32, u32),
     pub tile_elements: u32,
-    pub by_type: BTreeMap<String, u64>,
-    pub invisible: BTreeMap<String, u64>,
+    pub by_type: super::Ordered<u64>,
+    pub invisible: super::Ordered<u64>,
     pub ghost: u64,
     pub non_wall_zero_clearance: u64,
     pub max_elements_on_one_tile: u64,
@@ -323,8 +323,8 @@ pub fn stats(mut cursor: Cursor<'_>) -> Result<TileStats> {
     let mut stats = TileStats {
         map_size: (table.width, table.height),
         tile_elements: table.count,
-        by_type: BTreeMap::new(),
-        invisible: BTreeMap::new(),
+        by_type: super::Ordered::new(),
+        invisible: super::Ordered::new(),
         ghost: 0,
         non_wall_zero_clearance: 0,
         max_elements_on_one_tile: 0,
@@ -339,10 +339,10 @@ pub fn stats(mut cursor: Cursor<'_>) -> Result<TileStats> {
         let (flags, base, clearance) = (element.flags()?, element.base()?, element.clearance()?);
         let kind = element.kind()?;
         let name = KIND_NAMES.get(usize::from(kind)).map_or_else(|| kind.to_string(), |n| (*n).to_owned());
-        *stats.by_type.entry(name.clone()).or_default() += 1;
+        *stats.by_type.entry_or(&name, 0) += 1;
         stack += 1;
         if flags & FLAG_INVISIBLE != 0 {
-            *stats.invisible.entry(name).or_default() += 1;
+            *stats.invisible.entry_or(&name, 0) += 1;
         }
         if flags & FLAG_GHOST != 0 {
             stats.ghost += 1;

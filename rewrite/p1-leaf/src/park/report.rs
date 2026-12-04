@@ -1,10 +1,10 @@
-use std::collections::BTreeMap;
 
 use serde::Serialize;
 
 use super::container::{Header, ParkFile};
 use super::error::Result;
 use super::objects::{self, ObjectRef};
+use super::ordered::Ordered;
 use super::plugin_json;
 use super::sections::{self, ParkInfo, Preview, Scenario};
 use super::tiles::{self, TileStats};
@@ -47,7 +47,7 @@ pub enum ParkSection {
 #[derive(Serialize)]
 #[serde(untagged)]
 pub enum PluginStorage {
-    Sizes(BTreeMap<String, usize>),
+    Sizes(Ordered<usize>),
     Unparsed(String),
 }
 
@@ -68,7 +68,7 @@ pub struct PackedTotals {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ObjectsSection {
-    pub objects: BTreeMap<String, KindCounts>,
+    pub objects: Ordered<KindCounts>,
     pub objects_total: usize,
     pub packed_objects: PackedTotals,
     pub dat_objects_total: usize,
@@ -83,7 +83,7 @@ pub struct ObjectsSection {
 pub struct Report {
     pub file: String,
     pub header: Header,
-    pub chunks: BTreeMap<String, u64>,
+    pub chunks: Ordered<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scenario: Option<Scenario>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -109,14 +109,14 @@ fn objects_section(file: &ParkFile, cursor: super::cursor::Cursor<'_>) -> Result
         None => Vec::new(),
     };
     let packed_names: Vec<&str> = packed.iter().map(|p| p.1.as_str()).collect();
-    let mut objects = BTreeMap::new();
+    let mut objects = Ordered::new();
     let mut unshipped = Vec::new();
     for (kind, list) in &table.0 {
         if list.is_empty() {
             continue;
         }
         let json = list.iter().filter(|e| matches!(e, ObjectRef::Json { .. })).count();
-        objects.insert(kind.clone(), KindCounts { dat: list.len() - json, json });
+        objects.0.push((kind.clone(), KindCounts { dat: list.len() - json, json }));
         for entry in list {
             if let ObjectRef::Json { identifier, .. } = entry {
                 if !SHIPPED_PREFIXES.iter().any(|p| identifier.starts_with(p)) && !packed_names.contains(&identifier.as_str())
@@ -161,7 +161,7 @@ pub fn build(file: &ParkFile, name: &str) -> Result<Report> {
         .map(|mut cur| {
             let text = cur.string()?;
             Ok::<_, super::error::ParkError>(match plugin_json::member_lengths(&text) {
-                Some(members) => PluginStorage::Sizes(members.into_iter().collect()),
+                Some(members) => PluginStorage::Sizes(Ordered(members)),
                 None => PluginStorage::Unparsed(format!("unparsed ({} bytes)", text.chars().count())),
             })
         })
@@ -170,7 +170,7 @@ pub fn build(file: &ParkFile, name: &str) -> Result<Report> {
     Ok(Report {
         file: name.to_owned(),
         header: file.header,
-        chunks: file.chunks.iter().map(|(id, entry)| (chunk_name(*id), entry.length)).collect(),
+        chunks: Ordered(file.chunks.iter().map(|(id, entry)| (chunk_name(*id), entry.length)).collect()),
         scenario,
         park,
         preview,

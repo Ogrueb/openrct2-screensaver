@@ -65,6 +65,11 @@ impl ParkFile {
         })
     }
 
+    /// The decompressed body the chunk offsets point into.
+    pub fn body(&self) -> &[u8] {
+        &self.body
+    }
+
     /// A cursor at the start of chunk `id`; it is not bounded by the chunk's length.
     pub fn chunk(&self, id: u32) -> Option<Cursor<'_>> {
         self.chunks.get(&id).map(|entry| Cursor::at(&self.body, entry.offset))
