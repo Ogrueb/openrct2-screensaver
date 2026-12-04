@@ -318,10 +318,7 @@ fn path_arg(path: &Path) -> String {
 /// folder. The status is the report's.
 pub fn run(opts: &RunOptions, out: &mut dyn Write, err: &mut dyn Write) -> Result<i32> {
     let suite = load_suite(Path::new(&opts.suite))?;
-    let suite_dir = suite
-        .path
-        .rsplit_once('/')
-        .map_or(String::new(), |(dir, _)| if dir.is_empty() { "/".to_owned() } else { dir.to_owned() });
+    let suite_dir = parkdata::pytext::dirname(&suite.path);
     let mut exes: IndexMap<String, String> = IndexMap::new();
     if let Some(exe) = &opts.exe {
         exes.insert("default".into(), pytext::abspath(exe));

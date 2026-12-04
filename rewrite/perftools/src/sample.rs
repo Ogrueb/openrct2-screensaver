@@ -127,7 +127,7 @@ pub fn park_paths(source: &str) -> Result<Vec<(String, Option<String>)>> {
         let text = String::from_utf8(fs::read(source)?).map_err(|e| Error::value(e.to_string()))?;
         let playlist: toml::Table = toml::from_str(&text)?;
         let base = pytext::abspath(source);
-        let base = base.rsplit_once('/').map_or("", |(dir, _)| dir).to_owned();
+        let base = pytext::dirname(&base);
         let mut out = Vec::new();
         for park in playlist.get("park").and_then(toml::Value::as_array).into_iter().flatten() {
             let file = park.get("file").and_then(toml::Value::as_str).ok_or_else(|| Error::value("'file'"))?;
@@ -168,18 +168,9 @@ fn title(text: &str) -> String {
     out
 }
 
-/// `os.path.relpath(path, start)` on POSIX paths.
+/// `os.path.relpath(path, start)`.
 fn relpath(path: &str, start: &str) -> String {
-    let (p, s) = (pytext::abspath(path), pytext::abspath(start));
-    let p: Vec<&str> = p.split('/').filter(|x| !x.is_empty()).collect();
-    let s: Vec<&str> = s.split('/').filter(|x| !x.is_empty()).collect();
-    let common = p.iter().zip(&s).take_while(|(a, b)| a == b).count();
-    let parts: Vec<&str> = std::iter::repeat_n("..", s.len() - common).chain(p[common..].iter().copied()).collect();
-    if parts.is_empty() {
-        ".".to_owned()
-    } else {
-        parts.join("/")
-    }
+    pytext::relpath(path, start).unwrap_or_else(|| path.to_owned())
 }
 
 #[derive(Debug, Clone)]
@@ -212,7 +203,7 @@ pub fn sample(opts: &SampleOptions, out: &mut dyn Write) -> Result<i32> {
     }
     let picks = spread(&sizes, opts.count, |s| s.simulation)?;
     let target = pytext::abspath(&opts.out);
-    let folder = target.rsplit_once('/').map_or("", |(dir, _)| dir).to_owned();
+    let folder = pytext::dirname(&target);
     fs::create_dir_all(&folder)?;
     let stem = pytext::splitext(pytext::basename(&target)).0.to_owned();
     let mut lines: Vec<String> = vec![

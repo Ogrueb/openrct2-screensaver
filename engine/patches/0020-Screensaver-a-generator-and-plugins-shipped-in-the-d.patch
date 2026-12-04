@@ -8,140 +8,93 @@ Plugins in <data folder>/plugin/*.js load with the user's, unless the user
 plugin folder holds a file of the same name, which replaces it; overlay images
 under the user plugin folder fall back to the shipped plugin folder.
 
-When no generator is registered in <user directory>/screensaver/generator.json,
-or the registered one's Python or script is gone, builds and the playlist
-dialogs run the generator shipped in <data folder>/screensaver/tools with a
-Python shipped beside it (Windows: screensaver/python/python.exe) or else the
-first on the PATH (Windows: python.exe outside WindowsApps, python3.exe, then
-the py launcher; elsewhere python3, then python).
+generator.json names either a Python and its mksequence.py, or a native
+generator program (rct, rct.exe on Windows) with the tool name "mksequence"
+as its script; a native generator runs in its own folder. When no generator
+is registered in <user directory>/screensaver/generator.json, or the
+registered one is gone, builds and the playlist dialogs run the native
+generator shipped in <data folder>/screensaver, which finds its data beside
+it.
 
 screensaver.generator ({ available, shipped, python, script, reason }) tells
 a plugin whether a generator can run and why not, so it can gray out its
-build buttons before a click.
+build buttons before a click; python holds the program for a native one.
 ---
- src/openrct2-ui/screensaver/Build.cpp       | 178 ++++++++++++++++----
+ src/openrct2-ui/screensaver/Build.cpp       | 171 +++++++++++++++-----
  src/openrct2-ui/screensaver/Build.h         |  13 ++
  src/openrct2-ui/screensaver/Overlay.cpp     |   6 +-
  src/openrct2-ui/scripting/ScScreensaver.hpp |  15 ++
  src/openrct2/scripting/ScriptEngine.cpp     |  20 +++
- 5 files changed, 201 insertions(+), 31 deletions(-)
+ 5 files changed, 187 insertions(+), 38 deletions(-)
 
 diff --git a/src/openrct2-ui/screensaver/Build.cpp b/src/openrct2-ui/screensaver/Build.cpp
-index 2cf6083..d2a60dc 100644
+index 2cf6083..f2af2d4 100644
 --- a/src/openrct2-ui/screensaver/Build.cpp
 +++ b/src/openrct2-ui/screensaver/Build.cpp
-@@ -112,49 +112,139 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -108,53 +108,123 @@ namespace OpenRCT2::Ui::Screensaver::Build
+             return true;
+         }
+ 
++        // What a build runs: `python script <args>`. A Python generator is a Python and the absolute path
++        // of its mksequence.py; a native one is its program in place of the Python and the tool name
++        // "mksequence" in place of the script.
+         struct Generator
          {
              std::string python;
              std::string script;
 +            bool shipped = false; // the copy in the game's data folder, not a registered one
++            std::string cwd;      // the folder it runs in: the Python generator's root, the program's folder
          };
  
 -        // The generator registered by its installer, or nullopt with the reason.
 -        std::optional<Generator> ReadGenerator(std::string& error)
-+        // A Python interpreter found where it is acceptable: absolute, existing, not a folder. Not
-+        // is_regular_file: the Microsoft Store's python.exe is an app execution alias.
-+        bool IsPython(const fs::path& python)
++        // The native generator's program file name.
++#ifdef _WIN32
++        constexpr const char* kNativeGenerator = "rct.exe";
++#else
++        constexpr const char* kNativeGenerator = "rct";
++#endif
++
++        // A native generator's program: absolute, an existing file named as the generator's program.
++        bool IsNativeGenerator(const fs::path& program)
          {
 -            auto path = Path::Combine(ScreensaverFolder(), "generator.json");
              std::error_code ec;
 -            if (!fs::is_regular_file(fs::u8path(path), ec))
--            {
--                error = "No generator registered (" + path + "): install the playlist once with mksequence.py --install";
--                return std::nullopt;
--            }
--            Generator generator;
--            try
++            return program.is_absolute() && fs::is_regular_file(program, ec)
++                && program.filename() == fs::u8path(kNativeGenerator);
++        }
++
++        // A Python interpreter found where it is acceptable: absolute, existing, not a folder. Not
++        // is_regular_file: the Microsoft Store's python.exe is an app execution alias.
++        bool IsPython(const fs::path& python)
++        {
++            std::error_code ec;
 +            return python.is_absolute() && fs::exists(python, ec) && !fs::is_directory(python, ec);
 +        }
 +
-+        // The generator shipped with the game: <data folder>/screensaver/tools/mksequence.py.
++        // The generator shipped with the game: <data folder>/screensaver/rct(.exe), its data beside it.
 +        u8string ShippedFolder()
 +        {
 +            auto data = GetContext()->GetPlatformEnvironment().GetDirectoryPath(DirBase::openrct2);
 +            return Path::Combine(data, "screensaver");
 +        }
 +
-+        // A Python 3 for the shipped generator: one shipped beside it (Windows: python\python.exe), else
-+        // the first on the PATH. On Windows the PATH's python.exe in WindowsApps is skipped (without a
-+        // Store Python installed it only opens the Store), and the py launcher comes last.
-+        std::optional<std::string> FindPython(const u8string& shipped)
-+        {
-+#ifdef _WIN32
-+            auto beside = fs::u8path(Path::Combine(shipped, "python", "python.exe"));
-+            const std::vector<std::wstring> names = { L"python.exe", L"python3.exe", L"py.exe" };
-+            const wchar_t separator = L';';
-+            const wchar_t* raw = _wgetenv(L"PATH");
-+            std::wstring path = raw != nullptr ? raw : L"";
-+#else
-+            auto beside = fs::u8path(Path::Combine(shipped, "python", "bin", "python3"));
-+            const std::vector<std::string> names = { "python3", "python" };
-+            const char separator = ':';
-+            const char* raw = std::getenv("PATH");
-+            std::string path = raw != nullptr ? raw : "";
-+#endif
-+            if (IsPython(beside))
-+                return beside.u8string();
-+            for (const auto& name : names)
-             {
--                auto json = Json::ReadFromFile(path, 64 * 1024);
--                if (!json.is_object() || !json["python"].is_string() || !json["script"].is_string())
-+                size_t from = 0;
-+                while (from <= path.size())
-                 {
--                    error = path + " names no python and script";
--                    return std::nullopt;
-+                    auto to = path.find(separator, from);
-+                    if (to == decltype(path)::npos)
-+                        to = path.size();
-+                    auto dir = path.substr(from, to - from);
-+                    from = to + 1;
-+                    if (dir.empty())
-+                        continue;
-+                    fs::path candidate = fs::path(dir) / name;
-+#ifdef _WIN32
-+                    if (dir.find(L"WindowsApps") != std::wstring::npos)
-+                        continue;
-+#else
-+                    if (access(candidate.c_str(), X_OK) != 0)
-+                        continue;
-+#endif
-+                    if (IsPython(candidate))
-+                        return candidate.u8string();
-                 }
--                generator.python = json["python"].get<std::string>();
--                generator.script = json["script"].get<std::string>();
-             }
--            catch (const std::exception& e)
-+            return std::nullopt;
-+        }
-+
 +        // The generator shipped with the game, or nullopt with the reason.
 +        std::optional<Generator> ShippedGenerator(std::string& error)
 +        {
 +            auto folder = ShippedFolder();
-+            auto script = fs::u8path(Path::Combine(folder, "tools", "mksequence.py"));
-+            std::error_code ec;
-+            if (!fs::is_regular_file(script, ec))
++            auto program = fs::u8path(Path::Combine(folder, kNativeGenerator));
++            if (!IsNativeGenerator(program))
              {
--                error = path + ": " + e.what();
-+                error = "No generator: none shipped with the game (" + script.u8string()
-+                    + ") and none registered (install a playlist once with mksequence.py --install)";
+-                error = "No generator registered (" + path + "): install the playlist once with mksequence.py --install";
++                error = "No generator: none shipped with the game (" + program.u8string()
++                    + ") and none registered (install a playlist once with mksequence --install)";
                  return std::nullopt;
              }
--            auto python = fs::u8path(generator.python);
--            auto script = fs::u8path(generator.script);
--            // Not is_regular_file: the Microsoft Store's python.exe is an app execution alias.
--            if (!python.is_absolute() || !fs::exists(python, ec) || fs::is_directory(python, ec))
-+            auto python = FindPython(folder);
-+            if (!python)
-             {
--                error = "Python not found: " + generator.python;
-+                error = "Python 3.11 or newer is needed to build playlists: none found on the PATH";
-                 return std::nullopt;
-             }
--            if (!script.is_absolute() || !fs::is_regular_file(script, ec) || script.filename() != fs::u8path("mksequence.py"))
-+            return Generator{ *python, script.u8string(), true };
+-            Generator generator;
+-            try
++            return Generator{ program.u8string(), "mksequence", true, folder };
 +        }
 +
 +        // The generator registered by its installer (screensaver/generator.json), else the one shipped
@@ -154,11 +107,13 @@ index 2cf6083..d2a60dc 100644
 +            std::string registeredError;
 +            if (fs::is_regular_file(fs::u8path(path), ec))
              {
--                error = "Generator not found: " + generator.script;
--                return std::nullopt;
+-                auto json = Json::ReadFromFile(path, 64 * 1024);
+-                if (!json.is_object() || !json["python"].is_string() || !json["script"].is_string())
 +                Generator generator;
 +                try
-+                {
+                 {
+-                    error = path + " names no python and script";
+-                    return std::nullopt;
 +                    auto json = Json::ReadFromFile(path, 64 * 1024);
 +                    if (json.is_object() && json["python"].is_string() && json["script"].is_string())
 +                    {
@@ -174,7 +129,18 @@ index 2cf6083..d2a60dc 100644
 +                {
 +                    registeredError = path + ": " + e.what();
 +                }
-+                if (registeredError.empty())
++                if (registeredError.empty() && generator.script == "mksequence")
++                {
++                    auto program = fs::u8path(generator.python);
++                    if (!IsNativeGenerator(program))
++                        registeredError = "Generator not found: " + generator.python;
++                    else
++                    {
++                        generator.cwd = program.parent_path().u8string();
++                        return generator;
++                    }
++                }
++                else if (registeredError.empty())
 +                {
 +                    auto script = fs::u8path(generator.script);
 +                    if (!IsPython(fs::u8path(generator.python)))
@@ -184,8 +150,32 @@ index 2cf6083..d2a60dc 100644
 +                        || script.filename() != fs::u8path("mksequence.py"))
 +                        registeredError = "Generator not found: " + generator.script;
 +                    else
++                    {
++                        // The repository's root: the generator's folder's parent (tools/mksequence.py).
++                        generator.cwd = script.parent_path().parent_path().u8string();
 +                        return generator;
-+                }
++                    }
+                 }
+-                generator.python = json["python"].get<std::string>();
+-                generator.script = json["script"].get<std::string>();
+-            }
+-            catch (const std::exception& e)
+-            {
+-                error = path + ": " + e.what();
+-                return std::nullopt;
+-            }
+-            auto python = fs::u8path(generator.python);
+-            auto script = fs::u8path(generator.script);
+-            // Not is_regular_file: the Microsoft Store's python.exe is an app execution alias.
+-            if (!python.is_absolute() || !fs::exists(python, ec) || fs::is_directory(python, ec))
+-            {
+-                error = "Python not found: " + generator.python;
+-                return std::nullopt;
+-            }
+-            if (!script.is_absolute() || !fs::is_regular_file(script, ec) || script.filename() != fs::u8path("mksequence.py"))
+-            {
+-                error = "Generator not found: " + generator.script;
+-                return std::nullopt;
              }
 -            return generator;
 +            auto shipped = ShippedGenerator(error);
@@ -197,7 +187,17 @@ index 2cf6083..d2a60dc 100644
          }
  
          void Finish(int32_t exitCode, const std::string& error)
-@@ -444,6 +534,20 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -357,8 +427,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
+             std::error_code ec;
+             fs::create_directories(fs::u8path(folder), ec);
+             auto user = GetContext()->GetPlatformEnvironment().GetDirectoryPath(DirBase::user);
+-            // The repository's root: the generator's folder's parent (tools/mksequence.py).
+-            auto cwd = fs::u8path(generator->script).parent_path().parent_path().u8string();
++            const auto& cwd = generator->cwd;
+             std::vector<std::string> args = { generator->python, generator->script };
+             args.insert(args.end(), extra.begin(), extra.end());
+             args.push_back("--user-dir");
+@@ -444,6 +513,20 @@ namespace OpenRCT2::Ui::Screensaver::Build
          }
      } // namespace
  
@@ -218,7 +218,7 @@ index 2cf6083..d2a60dc 100644
      bool Start(const std::string& sequence, std::string& error)
      {
          if (!IsSequenceName(sequence))
-@@ -569,6 +673,20 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -569,6 +652,20 @@ namespace OpenRCT2::Ui::Screensaver::Build
              }
              return (name.empty() ? u8string(fallback) : name) + extension;
          }
@@ -239,7 +239,7 @@ index 2cf6083..d2a60dc 100644
      } // namespace
  
      bool AddPark(const std::string& sequence, bool& cancelled, std::string& error)
-@@ -585,7 +703,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -585,7 +682,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
          desc.Type = Ui::FileDialogType::open;
          desc.Title = "Add a park to the playlist";
          desc.InitialDirectory = ParkFolder();
@@ -248,7 +248,7 @@ index 2cf6083..d2a60dc 100644
          u8string path;
          try
          {
-@@ -608,7 +726,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -608,7 +705,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
              error = "Not a file: " + path;
              return false;
          }
@@ -257,7 +257,7 @@ index 2cf6083..d2a60dc 100644
      }
  
      bool NewPlaylist(bool& cancelled, std::string& error)
-@@ -639,7 +757,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -639,7 +736,7 @@ namespace OpenRCT2::Ui::Screensaver::Build
              return false;
          }
          ParkFolder() = path;

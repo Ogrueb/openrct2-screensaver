@@ -32,7 +32,7 @@ SUBS = [(r"(quick|tiny|crashy)-\d{8}-\d{6}", r"\1-STAMP"),
         (r"(build[/\\])[0-9a-f]{8}\b", r"\1KEY"), (r"(building [^\n]*\()[0-9a-f]{8}\)", r"\1KEY)"),
         (r"(built|rendered) \d{4}-\d\d-\d\d \d\d:\d\d", r"\1 TIME"),  # (the contact sheet's clock times)
         (r"(commit )[0-9a-f]{7,40}\b", r"\1COMMIT")]  # (report.md's machine line: the checkout's commit)
-FILE_IGNORE = {"*generator.json": ["python", "script"], "*run.json": ["python", "platform", "processor", "machine", "commit", "gpu", "power plan", "busy processes"]}
+FILE_IGNORE = {"*generator.json": ["python", "script"], "*report.json": ["commit"], "*run.json": ["python", "platform", "processor", "machine", "commit", "gpu", "power plan", "busy processes"]}
 DROP_FILES = ["*/user/plugin/*", "*/user/sequence/*", "*/user/object",
               "draw/renders/*"]  # (drawviews renders in the background: what is done when the server stops is a race)
 

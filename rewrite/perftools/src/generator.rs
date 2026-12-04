@@ -22,6 +22,7 @@ pub fn generator_program() -> PathBuf {
 /// A command that runs the generator's `mksequence` tool; the caller adds its arguments.
 pub fn mksequence() -> Command {
     let mut command = Command::new(generator_program());
+    parkdata::process::no_window(&mut command);
     command.arg("mksequence");
     command
 }

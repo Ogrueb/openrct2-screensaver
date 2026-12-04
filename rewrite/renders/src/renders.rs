@@ -70,7 +70,7 @@ impl Renders {
                 return Some((Plan { error: Some("screenshot failed".to_owned()), ..plan }, None));
             }
             *self.running.lock().unwrap_or_else(|e| e.into_inner()) += 1;
-            let result = Command::new(&self.openrct2)
+            let result = parkdata::process::no_window(&mut Command::new(&self.openrct2))
                 .arg("screenshot")
                 .arg(&park)
                 .arg(&temporary)

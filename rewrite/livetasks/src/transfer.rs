@@ -54,7 +54,7 @@ pub fn user_profile_files(playlist_path: &str, user_dir: &Path) -> Result<Vec<St
     }
     let data = read_playlist(Path::new(playlist_path))?;
     let base_text = abspath(playlist_path);
-    let base = base_text.rsplit_once('/').map_or("", |(d, _)| d).to_owned();
+    let base = parkdata::pytext::dirname(&base_text);
     let names = read_json(&home.join("park-cache").join("names.json")).and_then(|v| v.as_object().cloned()).unwrap_or_default();
     let mut out: Vec<String> = Vec::new();
     for e in parkdata::pyval::items(data.get("park").unwrap_or(&Value::Null))? {

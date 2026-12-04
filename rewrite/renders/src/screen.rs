@@ -73,6 +73,8 @@ pub fn default_screen(user_dir: &Path) -> (Option<(i64, i64)>, String) {
     let mode = whole(&general, "fullscreen_mode");
     let picked = if mode == 1 && whole(&general, "fullscreen_width") > 0 {
         Some(((whole(&general, "fullscreen_width"), whole(&general, "fullscreen_height")), "fullscreen size"))
+    } else if mode == 2 && cfg!(windows) {
+        desktop_size().map(|size| (size, "desktop size (borderless fullscreen)"))
     } else if mode == 0 && whole(&general, "window_width") > 0 {
         Some(((whole(&general, "window_width"), whole(&general, "window_height")), "window size"))
     } else {
@@ -88,6 +90,21 @@ pub fn default_screen(user_dir: &Path) -> (Option<(i64, i64)>, String) {
     let scale = if scale == 0.0 { 1.0 } else { scale };
     let round = |n: i64| (n as f64 / scale).round_ties_even() as i64;
     (Some((round(size.0), round(size.1))), format!("OpenRCT2's {source}, UI scale {}", percent_g(scale)))
+}
+
+/// The primary display's size in physical pixels (what a DPI-aware GetSystemMetrics gives), read through
+/// WMI as the crate allows no FFI: the current resolution of the first video controller reporting one.
+fn desktop_size() -> Option<(i64, i64)> {
+    let mut command = std::process::Command::new("powershell");
+    parkdata::process::no_window(&mut command);
+    let out = command
+        .args(["-NoProfile", "-NonInteractive", "-Command",
+            "Get-CimInstance Win32_VideoController | Where-Object CurrentHorizontalResolution | Select-Object -First 1 | ForEach-Object { \"$($_.CurrentHorizontalResolution) $($_.CurrentVerticalResolution)\" }"])
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut numbers = text.split_whitespace().filter_map(|n| n.parse::<i64>().ok());
+    Some((numbers.next()?, numbers.next()?))
 }
 
 #[cfg(test)]

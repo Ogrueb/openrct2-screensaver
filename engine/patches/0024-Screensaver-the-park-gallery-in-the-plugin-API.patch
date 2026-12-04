@@ -34,7 +34,7 @@ previews. Overlay images that are not there yet are looked for again.
 
 diff --git a/src/openrct2-ui/interface/Gallery.cpp b/src/openrct2-ui/interface/Gallery.cpp
 new file mode 100644
-index 00000000..829f3fcc
+index 0000000..829f3fc
 --- /dev/null
 +++ b/src/openrct2-ui/interface/Gallery.cpp
 @@ -0,0 +1,684 @@
@@ -724,7 +724,7 @@ index 00000000..829f3fcc
 +} // namespace OpenRCT2::Ui::Gallery
 diff --git a/src/openrct2-ui/interface/Gallery.h b/src/openrct2-ui/interface/Gallery.h
 new file mode 100644
-index 00000000..593ae800
+index 0000000..593ae80
 --- /dev/null
 +++ b/src/openrct2-ui/interface/Gallery.h
 @@ -0,0 +1,112 @@
@@ -841,7 +841,7 @@ index 00000000..593ae800
 +    void Update();
 +} // namespace OpenRCT2::Ui::Gallery
 diff --git a/src/openrct2-ui/libopenrct2ui.vcxproj b/src/openrct2-ui/libopenrct2ui.vcxproj
-index 6dc2b142..a324a64f 100644
+index 6dc2b14..a324a64 100644
 --- a/src/openrct2-ui/libopenrct2ui.vcxproj
 +++ b/src/openrct2-ui/libopenrct2ui.vcxproj
 @@ -72,6 +72,7 @@
@@ -861,7 +861,7 @@ index 6dc2b142..a324a64f 100644
      <ClCompile Include="interface\LandTool.cpp" />
      <ClCompile Include="interface\Objective.cpp" />
 diff --git a/src/openrct2-ui/screensaver/Build.cpp b/src/openrct2-ui/screensaver/Build.cpp
-index d2a60dc3..d31113c1 100644
+index f2af2d4..8196fc9 100644
 --- a/src/openrct2-ui/screensaver/Build.cpp
 +++ b/src/openrct2-ui/screensaver/Build.cpp
 @@ -26,10 +26,15 @@
@@ -888,7 +888,7 @@ index d2a60dc3..d31113c1 100644
  #include <mutex>
  #include <optional>
  #include <set>
-@@ -293,7 +299,12 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -273,7 +279,12 @@ namespace OpenRCT2::Ui::Screensaver::Build
              return out;
          }
  
@@ -902,7 +902,7 @@ index d2a60dc3..d31113c1 100644
          {
              std::wstring commandLine;
              for (const auto& arg : args)
-@@ -325,9 +336,10 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -305,9 +316,10 @@ namespace OpenRCT2::Ui::Screensaver::Build
              SetEnvironmentVariableW(L"PYTHONIOENCODING", L"utf-8");
              auto app = String::toWideChar(args[0]);
              auto wcwd = String::toWideChar(cwd);
@@ -915,7 +915,7 @@ index d2a60dc3..d31113c1 100644
              CloseHandle(output);
              if (input != INVALID_HANDLE_VALUE)
                  CloseHandle(input);
-@@ -336,22 +348,55 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -316,22 +328,55 @@ namespace OpenRCT2::Ui::Screensaver::Build
                  error = "Cannot start " + args[0] + " (error " + std::to_string(GetLastError()) + ")";
                  return false;
              }
@@ -978,7 +978,7 @@ index d2a60dc3..d31113c1 100644
          {
              // Everything the child needs is prepared before fork: it only calls async-signal-safe functions.
              std::vector<char*> argv;
-@@ -371,6 +416,16 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -351,6 +396,16 @@ namespace OpenRCT2::Ui::Screensaver::Build
              if (pid == 0)
              {
                  setpgid(0, 0); // its own group: Cancel() stops anything it starts too
@@ -995,7 +995,7 @@ index d2a60dc3..d31113c1 100644
                  if (input >= 0)
                      dup2(input, STDIN_FILENO);
                  dup2(output, STDOUT_FILENO);
-@@ -388,21 +443,32 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -368,21 +423,32 @@ namespace OpenRCT2::Ui::Screensaver::Build
                  error = "Cannot start " + args[0];
                  return false;
              }
@@ -1035,7 +1035,7 @@ index d2a60dc3..d31113c1 100644
  #endif
      } // namespace
  
-@@ -687,6 +753,43 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -666,6 +732,43 @@ namespace OpenRCT2::Ui::Screensaver::Build
  #endif
              return exe;
          }
@@ -1079,7 +1079,7 @@ index d2a60dc3..d31113c1 100644
      } // namespace
  
      bool AddPark(const std::string& sequence, bool& cancelled, std::string& error)
-@@ -760,6 +863,67 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -739,6 +842,67 @@ namespace OpenRCT2::Ui::Screensaver::Build
          return StartTask("new", "", { "--live-new", path, "--openrct2", ConverterPath() }, error);
      }
  
@@ -1147,7 +1147,7 @@ index d2a60dc3..d31113c1 100644
      bool CopyPlaylist(const std::string& sequence, bool& cancelled, std::string& error)
      {
          cancelled = false;
-@@ -798,6 +962,137 @@ namespace OpenRCT2::Ui::Screensaver::Build
+@@ -777,6 +941,137 @@ namespace OpenRCT2::Ui::Screensaver::Build
          return StartTask("copy", sequence, { "--live-copy", sequence, "--to", path }, error);
      }
  
@@ -1233,7 +1233,7 @@ index d2a60dc3..d31113c1 100644
 +            return false;
 +        }
 +        auto user = GetContext()->GetPlatformEnvironment().GetDirectoryPath(DirBase::user);
-+        auto cwd = fs::u8path(generator->script).parent_path().parent_path().u8string();
++        const auto& cwd = generator->cwd;
 +        std::vector<std::string> args = {
 +            generator->python, generator->script, "--gallery-details", list, "--user-dir", user,
 +        };
@@ -1286,7 +1286,7 @@ index d2a60dc3..d31113c1 100644
      {
          auto& shared = GetShared();
 diff --git a/src/openrct2-ui/screensaver/Build.h b/src/openrct2-ui/screensaver/Build.h
-index 77eb82b7..6e875b60 100644
+index 77eb82b..6e875b6 100644
 --- a/src/openrct2-ui/screensaver/Build.h
 +++ b/src/openrct2-ui/screensaver/Build.h
 @@ -31,6 +31,7 @@
@@ -1337,7 +1337,7 @@ index 77eb82b7..6e875b60 100644
  
      // Stops a running build; false when none runs.
 diff --git a/src/openrct2-ui/screensaver/Overlay.cpp b/src/openrct2-ui/screensaver/Overlay.cpp
-index b059a43b..7d7db746 100644
+index b059a43..7d7db74 100644
 --- a/src/openrct2-ui/screensaver/Overlay.cpp
 +++ b/src/openrct2-ui/screensaver/Overlay.cpp
 @@ -476,6 +476,10 @@ namespace OpenRCT2::Ui::Screensaver::Overlay
@@ -1352,7 +1352,7 @@ index b059a43b..7d7db746 100644
          {
              auto image = Imaging::ReadFromFile(path, ImageFormat::png32);
 diff --git a/src/openrct2-ui/screensaver/Screensaver.cpp b/src/openrct2-ui/screensaver/Screensaver.cpp
-index d6955410..ff8e13e7 100644
+index d695541..ff8e13e 100644
 --- a/src/openrct2-ui/screensaver/Screensaver.cpp
 +++ b/src/openrct2-ui/screensaver/Screensaver.cpp
 @@ -293,6 +293,7 @@ namespace OpenRCT2::Ui::Screensaver
@@ -1364,7 +1364,7 @@ index d6955410..ff8e13e7 100644
          RestoreConfig();
          Overlay::Clear();
 diff --git a/src/openrct2-ui/scripting/ScScreensaver.hpp b/src/openrct2-ui/scripting/ScScreensaver.hpp
-index afc620b9..10cc1ecd 100644
+index afc620b..10cc1ec 100644
 --- a/src/openrct2-ui/scripting/ScScreensaver.hpp
 +++ b/src/openrct2-ui/scripting/ScScreensaver.hpp
 @@ -8,12 +8,13 @@
@@ -1727,7 +1727,7 @@ index afc620b9..10cc1ecd 100644
  
  #endif
 diff --git a/src/openrct2-ui/scripting/UiExtensions.cpp b/src/openrct2-ui/scripting/UiExtensions.cpp
-index 3cb4e5bf..7974302e 100644
+index 3cb4e5b..7974302 100644
 --- a/src/openrct2-ui/scripting/UiExtensions.cpp
 +++ b/src/openrct2-ui/scripting/UiExtensions.cpp
 @@ -30,6 +30,7 @@ ScGraphicsContext OpenRCT2::Scripting::gScGraphicsContext;
@@ -1755,7 +1755,7 @@ index 3cb4e5bf..7974302e 100644
      gScTool.Unregister();
      gScUi.Unregister();
 diff --git a/src/openrct2-ui/windows/LoadSave.cpp b/src/openrct2-ui/windows/LoadSave.cpp
-index 2e4e3df8..5efedf18 100644
+index 2e4e3df..5efedf1 100644
 --- a/src/openrct2-ui/windows/LoadSave.cpp
 +++ b/src/openrct2-ui/windows/LoadSave.cpp
 @@ -8,32 +8,13 @@
@@ -2053,7 +2053,7 @@ index 2e4e3df8..5efedf18 100644
              }
              else if (selectedIndex == 8 || selectedIndex == 9)
 diff --git a/src/openrct2/ParkImporter.h b/src/openrct2/ParkImporter.h
-index 271bd631..ee9df863 100644
+index 271bd63..ee9df86 100644
 --- a/src/openrct2/ParkImporter.h
 +++ b/src/openrct2/ParkImporter.h
 @@ -11,6 +11,7 @@
@@ -2078,7 +2078,7 @@ index 271bd631..ee9df863 100644
  
  namespace OpenRCT2::ParkImporter
 diff --git a/src/openrct2/park/ParkFile.cpp b/src/openrct2/park/ParkFile.cpp
-index 7f7c3bef..180beabc 100644
+index 7f7c3be..180beab 100644
 --- a/src/openrct2/park/ParkFile.cpp
 +++ b/src/openrct2/park/ParkFile.cpp
 @@ -312,6 +312,16 @@ namespace OpenRCT2
@@ -2111,7 +2111,7 @@ index 7f7c3bef..180beabc 100644
  
  std::unique_ptr<IParkImporter> ParkImporter::CreateParkFile(IObjectRepository& objectRepository)
 diff --git a/src/openrct2/scenes/title/TitleScene.cpp b/src/openrct2/scenes/title/TitleScene.cpp
-index 78273d36..a0a99d50 100644
+index 78273d3..a0a99d5 100644
 --- a/src/openrct2/scenes/title/TitleScene.cpp
 +++ b/src/openrct2/scenes/title/TitleScene.cpp
 @@ -39,6 +39,7 @@ bool gPreviewingTitleSequenceInGame;
@@ -2132,7 +2132,7 @@ index 78273d36..a0a99d50 100644
          TryLoadSequence();
          _sequencePlayer->Update();
 diff --git a/src/openrct2/scenes/title/TitleScene.h b/src/openrct2/scenes/title/TitleScene.h
-index fa6547c3..30264a02 100644
+index fa6547c..30264a0 100644
 --- a/src/openrct2/scenes/title/TitleScene.h
 +++ b/src/openrct2/scenes/title/TitleScene.h
 @@ -60,6 +60,9 @@ extern bool gTitleRunsWeather;

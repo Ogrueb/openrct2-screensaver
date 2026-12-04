@@ -137,9 +137,9 @@ See README.md for usage.
   in-game park library is the next stage (roadmap). Standalone (engine patch 0020, 2026-11-13, handoff
   `handoffs/standalone-live-editor-gaps.md` in the project files): every engine build ships the plugin in
   `<data>/plugin` (loaded unless the user plugin folder has `rct-screensaver.js`, which `--install` puts there)
-  and the generator in `<data>/screensaver` (`tools/mkshipped.py`; Windows also Python 3.14's embeddable package
-  in `screensaver/python`), which the engine runs when `generator.json` is missing or stale (else a Python on the
-  PATH); `screensaver.generator` says whether one can run and why not, so the plugin grays Build, New, Add park,
+  and the generator in `<data>/screensaver` (`tools/mkshipped.py`: since 2026-12-04 the Rust program `rct` built from
+  `rewrite/` by the engine workflow, owner's choice after the rewrite matched the Python; `generator.json` names a Python
+  and `mksequence.py`, or `rct` and `mksequence`), which the engine runs when `generator.json` is missing or stale; `screensaver.generator` says whether one can run and why not, so the plugin grays Build, New, Add park,
   Import/Export with the reason (`builder.unavailableReason`). With no playlist the mode shows a panel
   (`ui/welcome.ts`: New playlist from a folder, its generation options first, then built and played at once; Import; the known playlists). Settings and New playlist (owner, 2026-11-14, `docs/screensaver-ui.md`
   "Settings and the New playlist pane"): a Settings foldout top right with a Playlist | Park switch holds what applies

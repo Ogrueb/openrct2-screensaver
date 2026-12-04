@@ -8,8 +8,9 @@
 # - Linux x64 AppImage: the same build bundled with its libraries (OpenRCT2's AppImage recipe), for
 #   distributions whose libraries differ from Ubuntu 24.04's (Fedora: ICU, libzip).
 # - Every build carries the screensaver's own files in OpenRCT2's data folder (tools/mkshipped.py): the
-#   plugin in data/plugin, the generator in data/screensaver, and on Windows Python's embeddable package
-#   (data/screensaver/python), so the screensaver mode builds playlists without a source checkout.
+#   plugin in data/plugin and the generator in data/screensaver (rct, the Rust program built from
+#   rewrite/ for each platform, with its data), so the screensaver mode builds playlists without a source
+#   checkout or a Python.
 # - With "publish_tag" on a release build: a draft GitHub release holding the Windows zip and the
 #   AppImage (labeled beta), its notes from docs/releases/<tag>.md. Publishing it stays a click on
 #   the release page.
@@ -31,29 +32,74 @@ on:
       - main
     paths:
       - "engine/**"
+      - "tools/mkshipped.py"
       - ".github/workflows/engine.yml"
 
 env:
   OPENRCT2_BUILD_SERVER: openrct2-screensaver
   PLATFORM: x64
   CONFIGURATION: Release
-  # Python's Windows embeddable package shipped with the generator (3.14: zstd in the standard library)
-  PYTHON_EMBED_VERSION: "3.14.0"
 
 jobs:
+  rct-linux:
+    name: Generator (Linux)
+    # Ubuntu 22.04's glibc, so the program runs on the AppImage's targets as well as the tarball's
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout openrct2-screensaver
+        uses: actions/checkout@v4
+      - name: Build rct
+        shell: bash
+        working-directory: rewrite
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo +stable build --release --locked -p rct
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: rct-linux
+          path: rewrite/target/release/rct
+          if-no-files-found: error
+
+  rct-windows:
+    name: Generator (Windows)
+    runs-on: windows-2025
+    steps:
+      - name: Checkout openrct2-screensaver
+        uses: actions/checkout@v4
+      - name: Build rct.exe
+        shell: bash
+        working-directory: rewrite
+        env:
+          # the C runtime linked in: rct.exe needs no Visual C++ redistributable
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo +stable build --release --locked -p rct
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: rct-windows
+          path: rewrite/target/release/rct.exe
+          if-no-files-found: error
+
   shipped:
     name: Screensaver files
+    needs: [rct-linux, rct-windows]
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout openrct2-screensaver
         uses: actions/checkout@v4
+      - name: Download the generators
+        uses: actions/download-artifact@v4
+        with:
+          pattern: rct-*
+          path: rct
       - name: Lay out the data folder's files
         shell: bash
         run: |
-          python3 tools/mkshipped.py shipped-linux
-          curl -fsSLo python-embed.zip \
-            "https://www.python.org/ftp/python/$PYTHON_EMBED_VERSION/python-$PYTHON_EMBED_VERSION-embed-amd64.zip"
-          python3 tools/mkshipped.py shipped-windows --python-zip python-embed.zip
+          python3 tools/mkshipped.py shipped-linux --rct rct/rct-linux/rct
+          python3 tools/mkshipped.py shipped-windows --rct rct/rct-windows/rct.exe
       - name: Upload (Linux)
         uses: actions/upload-artifact@v4
         with:
@@ -115,8 +161,8 @@ jobs:
         run: |
           cp openrct2/bin/openrct2.exe openrct2/bin/openrct2.com dist/
           test -f dist/data/plugin/rct-screensaver.js
-          test -f dist/data/screensaver/tools/mksequence.py
-          test -f dist/data/screensaver/python/python.exe
+          test -f dist/data/screensaver/rct.exe
+          test -f dist/data/screensaver/tools/data/nedesigns.json
       - name: Upload binaries
         uses: actions/upload-artifact@v4
         with:
@@ -181,7 +227,10 @@ jobs:
           path: shipped
       - name: Add them to the data folder
         shell: bash
-        run: cp -r shipped/. openrct2/bin/install/usr/share/openrct2/
+        # (artifacts lose the executable bit)
+        run: |
+          chmod +x shipped/screensaver/rct
+          cp -r shipped/. openrct2/bin/install/usr/share/openrct2/
       - name: Make the tarball
         id: tarball
         shell: bash
@@ -193,7 +242,7 @@ jobs:
           # The tree the tarball must hold (a listing piped into head would end the step with SIGPIPE)
           tar -tzf "artifacts/$name.tar.gz" > contents.txt
           for f in "OpenRCT2/openrct2" "OpenRCT2/openrct2-cli" "OpenRCT2/libopenrct2\.so.*" "OpenRCT2/data/g2\.dat" \
-              "OpenRCT2/data/plugin/rct-screensaver\.js" "OpenRCT2/data/screensaver/tools/mksequence\.py"; do
+              "OpenRCT2/data/plugin/rct-screensaver\.js" "OpenRCT2/data/screensaver/rct"; do
             grep -qxE "$f" contents.txt || { echo "missing from the tarball: $f"; exit 1; }
           done
           ./bin/openrct2-cli --version || true
@@ -259,7 +308,9 @@ jobs:
           path: shipped
       - name: Add them to the data folder
         shell: bash
-        run: cp -r shipped/. openrct2/bin/install/usr/share/openrct2/
+        run: |
+          chmod +x shipped/screensaver/rct
+          cp -r shipped/. openrct2/bin/install/usr/share/openrct2/
       - name: Build the AppImage
         id: appimage
         shell: bash

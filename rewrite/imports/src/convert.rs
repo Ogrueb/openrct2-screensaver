@@ -82,7 +82,7 @@ fn run_in(openrct2: &str, save: &[u8], extension: &str, tmp: &Path) -> Result<Ve
     let src = tmp.join(format!("in{}", extension.to_lowercase()));
     let out = tmp.join("out.park");
     std::fs::write(&src, save)?;
-    let mut child = Command::new(openrct2)
+    let mut child = parkdata::process::no_window(&mut Command::new(openrct2))
         .arg("convert")
         .arg(&src)
         .arg(&out)
@@ -138,7 +138,13 @@ fn run_in(openrct2: &str, save: &[u8], extension: &str, tmp: &Path) -> Result<Ve
     Err(ConvertError(format!("openrct2 convert failed (exit {code}): {tail}")))
 }
 
+#[cfg(unix)]
 fn exit_code(status: &std::process::ExitStatus) -> i32 {
     use std::os::unix::process::ExitStatusExt;
     status.code().unwrap_or_else(|| -status.signal().unwrap_or(0))
+}
+
+#[cfg(not(unix))]
+fn exit_code(status: &std::process::ExitStatus) -> i32 {
+    status.code().unwrap_or(-1)
 }

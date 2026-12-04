@@ -6,11 +6,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 import mkshipped  # noqa: E402
 
-BUILT = os.path.isfile(os.path.join(mkshipped.ROOT, "plugin", "dist", "rct-screensaver.js")) and \
+RCT = os.path.join(mkshipped.ROOT, "rewrite", "target", "release", "rct" + (".exe" if os.name == "nt" else ""))
+BUILT = os.path.isfile(RCT) and os.path.isfile(os.path.join(mkshipped.ROOT, "plugin", "dist", "rct-screensaver.js")) and \
     os.path.isfile(os.path.join(mkshipped.ROOT, "plugin", "dist", "companion-host.js"))
 
 
-@unittest.skipUnless(BUILT, "the plugin is not built (npm run build in plugin/)")
+@unittest.skipUnless(BUILT, "the plugin or rct is not built (npm run build in plugin/, cargo build --release -p rct in rewrite/)")
 class Shipped(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -18,7 +19,7 @@ class Shipped(unittest.TestCase):
         cls.data = os.path.join(cls.tmp.name, "data")
         import contextlib, io
         with contextlib.redirect_stdout(io.StringIO()):
-            mkshipped.lay_out(cls.data)
+            mkshipped.lay_out(cls.data, RCT)
 
     @classmethod
     def tearDownClass(cls):
@@ -29,10 +30,9 @@ class Shipped(unittest.TestCase):
         icons = os.listdir(os.path.join(self.data, "plugin", "rct-screensaver", "icons"))
         self.assertIn("build-20.png", icons)
 
-    def test_the_generator_has_what_it_imports(self):
+    def test_the_generator_has_its_data(self):
         tools = os.path.join(self.data, "screensaver", "tools")
-        for name in mkshipped.TOOLS:
-            self.assertTrue(os.path.isfile(os.path.join(tools, name)), name)
+        self.assertTrue(os.access(os.path.join(self.data, "screensaver", os.path.basename(RCT)), os.X_OK))
         self.assertTrue(os.path.isfile(os.path.join(tools, "data", "nedesigns.json")))
         self.assertTrue(os.path.isfile(os.path.join(self.data, "screensaver", "plugin", "dist", "companion-host.js")))
         self.assertTrue(os.listdir(os.path.join(self.data, "screensaver", "parks")))
@@ -45,10 +45,11 @@ class Shipped(unittest.TestCase):
         for name in ("a.park", "b.park"):
             with open(os.path.join(parks, name), "wb") as f:
                 f.write(b"park" * 10)
-        script = os.path.join(self.data, "screensaver", "tools", "mksequence.py")
-        # -I: nothing from the source tree or the current folder; the script finds its own modules
-        run = subprocess.run([sys.executable, "-I", script, "--live-new", parks, "--user-dir", user],
-                             capture_output=True, text=True, cwd=os.path.join(self.data, "screensaver"))
+        program = os.path.join(self.data, "screensaver", os.path.basename(RCT))
+        # As the engine runs it: in its own folder, finding its data there, not in the source tree
+        env = {k: v for k, v in os.environ.items() if k not in ("RCT_SCREENSAVER_ROOT", "RCT_GENERATOR")}
+        run = subprocess.run([program, "mksequence", "--live-new", parks, "--user-dir", user],
+                             capture_output=True, text=True, cwd=os.path.join(self.data, "screensaver"), env=env)
         self.assertEqual(run.returncode, 0, run.stderr)
         with open(os.path.join(user, "screensaver", "live", "task-new.json"), encoding="utf-8") as f:
             task = json.load(f)
@@ -57,7 +58,8 @@ class Shipped(unittest.TestCase):
         # It registers itself: the game runs the same generator for the playlist's builds
         with open(os.path.join(user, "screensaver", "generator.json"), encoding="utf-8") as f:
             generator = json.load(f)
-        self.assertEqual(os.path.normcase(generator["script"]), os.path.normcase(os.path.abspath(script)))
+        self.assertEqual(os.path.normcase(generator["python"]), os.path.normcase(os.path.abspath(program)))
+        self.assertEqual(generator["script"], "mksequence")
         self.assertIn(task["sequence"], generator["playlists"])
 
 

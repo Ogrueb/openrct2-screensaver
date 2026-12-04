@@ -153,6 +153,11 @@ pub fn run(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> i32 {
 
 /// Opens the page in the default browser, as far as the system has one.
 fn open_browser(url: &str) {
+    if cfg!(windows) {
+        // os.startfile's default action for a URL, without cmd (which would split the URL at "&")
+        let _ = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn();
+        return;
+    }
     for opener in ["xdg-open", "open"] {
         if std::process::Command::new(opener).arg(url).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().is_ok() {
             return;
