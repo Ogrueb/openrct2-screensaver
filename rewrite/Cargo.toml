@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["p1-leaf", "p2-spots", "rctcall", "textkit", "parkdata", "icons", "frames", "viewgen", "routes", "pipeline", "imports", "livetasks"]
+members = ["p1-leaf", "p2-spots", "rctcall", "textkit", "parkdata", "icons", "frames", "viewgen", "routes", "pipeline", "imports", "livetasks", "perftools", "renders"]
 
 [profile.release]
 debug = false

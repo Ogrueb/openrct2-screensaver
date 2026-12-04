@@ -177,6 +177,14 @@ def decode(v, ref=None):
             if v["__obj__"] == "Namespace":
                 import argparse
                 return argparse.Namespace(**{k: decode(x, ref) for k, x in v["fields"].items()})
+            import sys
+            for m in list(sys.modules.values()):  # a project class: made again from its fields
+                cls = getattr(m, v["__obj__"], None)
+                if isinstance(cls, type) and (getattr(m, "__file__", "") or "").replace("\\", "/").find("/tools/") >= 0:
+                    obj = cls.__new__(cls)
+                    for k, x in v["fields"].items():
+                        setattr(obj, k, decode(x, ref))
+                    return obj
             raise Unencodable("object")
         return {k: decode(x, ref) for k, x in v.items()}
     return v

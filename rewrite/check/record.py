@@ -40,6 +40,7 @@ def load_suite(name):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     DROP[:] = getattr(mod, "DROP_FILES", [])
+    SUBS[:] = [(__import__("re").compile(a), b) for a, b in getattr(mod, "SUBS", [])]
     return mod
 
 
@@ -53,6 +54,7 @@ def put_blob(folder, b):
 
 
 BIG_FILE = 1 << 20
+SUBS = []  # a suite's SUBS: (regex, replacement) applied to file paths, text files and standard output (time stamps)
 DROP = []  # a suite's DROP_FILES: globs of files neither restored nor compared (an implementation's own cache)
 
 
@@ -69,7 +71,7 @@ own path is written $ROOT."""
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
         rel = Path(dirpath).relative_to(root).as_posix()
         if not files and not dirs and rel != ".":
-            out[rel + "/"] = None
+            out[subs(rel) + "/"] = None
         for f in sorted(files):
             p = Path(dirpath) / f
             if p.is_symlink() or p.stat().st_size > big:
@@ -77,17 +79,24 @@ own path is written $ROOT."""
             relf = (Path(rel) / f).as_posix() if rel != "." else f
             if DROP and any(fnmatch.fnmatch(relf, g) for g in DROP):
                 continue
+            key = subs(relf)
             b = p.read_bytes()
-            if rootstr.encode() in b:
+            if rootstr.encode() in b or SUBS:
                 try:
-                    b = b.decode("utf-8").replace(rootstr, "$ROOT").encode("utf-8")
+                    b = subs(b.decode("utf-8").replace(rootstr, "$ROOT")).encode("utf-8")
                 except UnicodeDecodeError:
                     pass
             total += len(b)
             if total > limit:
                 raise tagged.Unencodable("scratch folder too large")
-            out[(Path(rel) / f).as_posix() if rel != "." else f] = put_blob(blobs, b)
+            out[key] = put_blob(blobs, b)
     return out
+
+
+def subs(text):
+    for rx, rep in SUBS:
+        text = rx.sub(rep, text)
+    return text
 
 
 def subst(v, a, b):
@@ -272,6 +281,9 @@ class Recorder:
                     if r["exit"] is not True and not step.get("may_fail"):
                         raise RuntimeError(f"setup of {case['id']} failed: {step} -> {r['stdout'][-400:]} {r['stderr'][-1500:]}")
                 case["files"] = {rel: "" if h is None else {"blob": h} for rel, h in snapshot(work / "root", self.calls_dir / "blobs", big=req["big"]).items()}
+                # The command then runs in a folder made from those files, as it will when judged
+                shutil.rmtree(work)
+                req = prepare_cli(case, work, self.data, self.calls_dir / "blobs")
             py = [sys.executable, str(ROOT / "tools" / f"{case['tool']}.py")]
             run_pre(case, lambda tool: [sys.executable, str(ROOT / "tools" / f"{tool}.py")], req, work, self.data,
                     self.cache_dir / "blobs")
@@ -328,7 +340,7 @@ def prepare_cli(case, work, data, blobs):
         p.write_bytes(b)
         files[rel] = b
     argv = [fill(a, root, data) for a in case["argv"]]
-    return {"argv": argv, "env": cli_env(work, case.get("env")), "stdin": case.get("stdin"),
+    return {"argv": argv, "env": cli_env(work, case.get("env")), "stdin": case.get("stdin"), "http": case.get("http"),
             "big": (16 << 20) if case.get("big_files") else BIG_FILE}
 
 
@@ -338,6 +350,8 @@ def fill(s, root, data):
 
 def run_cli_cmd(cmd, req, work, blobs, timeout=600):
     root = work / "root"
+    if req.get("http"):
+        return run_server(cmd, req, work, blobs, timeout)
     try:
         p = subprocess.run(cmd, input=req.get("stdin") or "", capture_output=True, text=True, encoding="utf-8",
                            errors="replace", cwd=str(root), env=req["env"], timeout=timeout)
@@ -346,9 +360,67 @@ def run_cli_cmd(cmd, req, work, blobs, timeout=600):
         code, out, err = "timeout", "", ""
     except OSError as e:
         code, out, err = f"failed to start: {e}", "", ""
-    out = out.replace(str(root), "$ROOT").replace(str(work / "home"), "$HOME").replace(str(ROOT), "$REPO").replace("\r\n", "\n")
+    out = subs(out.replace(str(root), "$ROOT").replace(str(work / "home"), "$HOME").replace(str(ROOT), "$REPO").replace("\r\n", "\n"))
     return {"exit": code if isinstance(code, str) else (code == 0), "stdout": out,
             "files": snapshot(root, blobs, big=req.get("big", BIG_FILE)), "stderr": err[-3000:]}
+
+
+def run_server(cmd, req, work, blobs, timeout):
+    """A command that serves HTTP on localhost (a case's `http`: {"port", "requests": [{"method", "path", "body"?}]}):
+    started, asked each request in turn once its port answers, then stopped with Ctrl+C (SIGINT). The answer's
+    `http` lists each reply: {"status", "type", "body"} (JSON by value, text as text, anything else as a blob)."""
+    import signal, socket, time, urllib.error, urllib.request
+    root = work / "root"
+    spec = req["http"]
+    with open(work / "server.out", "w", encoding="utf-8") as out:
+        proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, cwd=str(root), env=req["env"],
+                                stdin=subprocess.DEVNULL, text=True)
+        replies, up, t0 = [], False, time.time()
+        while time.time() - t0 < timeout and proc.poll() is None:
+            try:
+                socket.create_connection(("127.0.0.1", spec["port"]), timeout=1).close()
+                up = True
+                break
+            except OSError:
+                time.sleep(0.2)
+        if up:
+            for r in spec["requests"]:
+                body = r.get("body")
+                data = json.dumps(body).encode() if body is not None and not isinstance(body, str) else \
+                    (body.encode() if body is not None else None)
+                rq = urllib.request.Request(f"http://127.0.0.1:{spec['port']}{r['path']}", data=data, method=r.get("method", "GET"),
+                                            headers=dict({"Content-Type": "application/json"} if data is not None else {},
+                                                         **r.get("headers", {})))
+                try:
+                    with urllib.request.urlopen(rq, timeout=timeout) as resp:
+                        status, ctype, b = resp.status, resp.headers.get("Content-Type", ""), resp.read()
+                except urllib.error.HTTPError as e:
+                    status, ctype, b = e.code, e.headers.get("Content-Type", ""), e.read()
+                except OSError as e:
+                    status, ctype, b = f"failed: {e}", "", b""
+                kind = ctype.split(";")[0].strip()
+                if kind == "application/json":
+                    try:
+                        value = json.loads(b)
+                    except ValueError:
+                        value = b.decode("utf-8", "replace")
+                elif kind.startswith("text/"):
+                    value = b.decode("utf-8", "replace")
+                else:
+                    value = {"blob": put_blob(blobs, b)}
+                value = json.loads(subs(json.dumps(value).replace(str(root), "$ROOT")))
+                replies.append({"status": status, "type": kind, "body": value})
+        if proc.poll() is None:
+            proc.send_signal(signal.SIGINT)
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+    text = (work / "server.out").read_text(encoding="utf-8", errors="replace")
+    text = subs(text.replace(str(root), "$ROOT").replace(str(ROOT), "$REPO"))
+    return {"exit": up, "stdout": text, "http": replies, "files": snapshot(root, blobs, big=req.get("big", BIG_FILE)),
+            "stderr": ""}
 
 
 def main(argv):

@@ -60,6 +60,24 @@ def drop_keys(v, keys):
             drop_keys(x, keys)
 
 
+def compare_http(exp, got, exp_blobs, got_blobs, out):
+    if len(exp) != len(got):
+        out.append(("http.replies", len(exp), len(got)))
+    for i, (e, g) in enumerate(zip(exp, got)):
+        label = f"http[{i}]"
+        if e["status"] != g["status"] or e["type"] != g["type"]:
+            out.append((label, f"{e['status']} {e['type']}", f"{g['status']} {g['type']}"))
+            continue
+        eb, gb = e["body"], g["body"]
+        if isinstance(eb, dict) and set(eb) == {"blob"} and isinstance(gb, dict) and set(gb) == {"blob"}:
+            if eb != gb:
+                compare_bytes("reply", blob(exp_blobs, eb["blob"]), blob(got_blobs, gb["blob"]), label, out)
+        elif isinstance(eb, str) and isinstance(gb, str):
+            text_diff(eb, gb, label, out)
+        else:
+            tagged.same(eb, gb, label, out)
+
+
 def zip_members(b):
     import io, zipfile
     with zipfile.ZipFile(io.BytesIO(b)) as z:
@@ -226,6 +244,8 @@ def main(argv):
                 text_diff(exp["stdout"], ans["stdout"], "stdout", diffs)
             if case.get("compare", {}).get("files", True):
                 compare_files(exp["files"], ans["files"], cache_dir / "blobs", got_blobs, diffs)
+            if "http" in exp:
+                compare_http(exp["http"], ans.get("http") or [], cache_dir / "blobs", got_blobs, diffs)
         else:
             root = work / "root"
             root.mkdir(parents=True)
