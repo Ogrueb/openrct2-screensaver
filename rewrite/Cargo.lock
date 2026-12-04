@@ -339,8 +339,19 @@ dependencies = [
 name = "perftools"
 version = "0.1.0"
 dependencies = [
+ "indexmap",
+ "livetasks",
+ "parkdata",
+ "parkread",
+ "pipeline",
  "rctcall",
+ "regex",
+ "serde",
  "serde_json",
+ "sha1",
+ "spots",
+ "toml",
+ "viewgen",
 ]
 
 [[package]]
