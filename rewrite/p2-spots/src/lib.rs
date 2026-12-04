@@ -3,8 +3,8 @@
 
 pub mod bounds;
 pub mod error;
-mod exact;
-mod fill;
+pub mod exact;
+pub mod fill;
 mod layers;
 mod occlusion;
 pub mod options;

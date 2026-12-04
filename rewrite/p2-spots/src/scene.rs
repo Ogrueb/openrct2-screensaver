@@ -140,6 +140,17 @@ impl Map {
         i64::from(self.ground(tile.x, tile.y).unwrap_or(0).max(tile.top)) * 8
     }
 
+    /// Replaces the built tiles (given in row-major order), as a filtered copy of the map needs.
+    pub fn replace_tiles(&mut self, tiles: Vec<Tile>) -> Result<()> {
+        self.slot.iter_mut().for_each(|s| *s = NO_TILE);
+        for (n, t) in tiles.iter().enumerate() {
+            let cell = usize::try_from(t.y * GRID as i64 + t.x).ok().and_then(|i| self.slot.get_mut(i));
+            *cell.ok_or(SpotsError::Degenerate("a tile lies past the grid"))? = n as u32;
+        }
+        self.tiles = tiles;
+        Ok(())
+    }
+
     /// Track of rides with no moving vehicle becomes static scenery, all but `keep` of it.
     pub fn quiet_still_track(&mut self, rides: &BTreeMap<Spot, u16>, moving: &HashSet<i64>, keep: f64) {
         for tile in &mut self.tiles {

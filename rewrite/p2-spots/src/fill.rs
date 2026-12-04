@@ -97,6 +97,7 @@ enum Paint {
 }
 
 /// The blocks of one angle, as summed-area tables so a window's blocks count in constant time.
+#[derive(Debug)]
 struct Raster {
     col0: i64,
     row0: i64,
@@ -176,6 +177,7 @@ impl Canvas {
 }
 
 /// The painted map at all four angles.
+#[derive(Debug)]
 pub struct Rasters([Raster; 4]);
 
 impl Rasters {
