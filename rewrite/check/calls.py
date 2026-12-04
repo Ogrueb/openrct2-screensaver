@@ -9,7 +9,7 @@
 --only keeps cases whose id starts with one of the comma-separated prefixes (a function name works).
 The last line printed is always: SUMMARY suite=<s> cases=<n> passed=<p> failed=<f> seconds=<t>
 """
-import datetime, importlib.util, json, os, re, shlex, shutil, sys, tempfile, time
+import datetime, fnmatch, importlib.util, json, os, re, shlex, shutil, sys, tempfile, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -20,6 +20,9 @@ from record import ENV_KEYS, load_suite, prepare_cli, run_cli_cmd, snapshot, sub
 from run import Driver, arg  # noqa: E402
 
 NUM = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
+
+
+IGNORE = {}
 
 
 def blob(folder, h):
@@ -39,28 +42,57 @@ def compare_files(exp, got, exp_blobs, got_blobs, out, path="files"):
         if exp[rel] is None or got[rel] is None:
             out.append((f"{path}:{rel}", "folder" if exp[rel] is None else "file", "folder" if got[rel] is None else "file"))
             continue
-        e, g = blob(exp_blobs, exp[rel]), blob(got_blobs, got[rel])
-        if e[:8] == g[:8] == b"\x89PNG\r\n\x1a\n":
-            why = png_close(e, g)
-            if why:
-                out.append((f"{path}:{rel}", "the expected image", why))
-            continue
-        try:
-            e.decode("utf-8"), g.decode("utf-8")
-        except UnicodeDecodeError:
-            if tagged.canon(e) != tagged.canon(g):
-                out.append((f"{path}:{rel}", f"{len(e)} bytes", f"{len(g)} bytes, different"))
-            continue
-        try:
-            ej, gj = json.loads(e), json.loads(g)
-        except ValueError:
-            ej = gj = None
-        if ej is not None and gj is not None:
-            tagged.same(ej, gj, f"{path}:{rel}", out)
-        else:
-            text_diff(e.decode("utf-8", "replace"), g.decode("utf-8", "replace"), f"{path}:{rel}", out)
+        compare_bytes(rel, blob(exp_blobs, exp[rel]), blob(got_blobs, got[rel]), f"{path}:{rel}", out)
         if len(out) > 8:
             return
+
+
+def zip_members(b):
+    import io, zipfile
+    with zipfile.ZipFile(io.BytesIO(b)) as z:
+        return {i.filename: z.read(i) for i in z.infolist() if not i.is_dir()}
+
+
+def compare_bytes(rel, e, g, label, out):
+    """Two files' bytes: images by pixels, zips member by member (their headers hold times), JSON by value,
+    text with numbers within the tolerance, anything else by tagged.canon."""
+    if e[:8] == g[:8] == b"\x89PNG\r\n\x1a\n":
+        why = png_close(e, g)
+        if why:
+            out.append((label, "the expected image", why))
+        return
+    if e[:4] == g[:4] == b"PK\x03\x04":
+        try:
+            em, gm = zip_members(e), zip_members(g)
+        except Exception as x:
+            out.append((label, "a zip", f"an unreadable zip ({x})"))
+            return
+        if list(em) != list(gm):
+            out.append((label + ".members", list(em)[:12], list(gm)[:12]))
+        for name in em:
+            if name in gm and em[name] != gm[name]:
+                compare_bytes(name, em[name], gm[name], f"{label}!{name}", out)
+        return
+    try:
+        e.decode("utf-8"), g.decode("utf-8")
+    except UnicodeDecodeError:
+        if tagged.canon(e) != tagged.canon(g):
+            out.append((label, f"{len(e)} bytes", f"{len(g)} bytes, different"))
+        return
+    try:
+        ej, gj = json.loads(e), json.loads(g)
+    except ValueError:
+        ej = gj = None
+    if ej is not None and gj is not None:
+        for pat, keys in IGNORE.items():  # (a suite's FILE_IGNORE: members a port writes its own way)
+            if fnmatch.fnmatch(rel, pat):
+                for k in keys:
+                    for d in (ej, gj):
+                        if isinstance(d, dict):
+                            d.pop(k, None)
+        tagged.same(ej, gj, label, out)
+    else:
+        text_diff(e.decode("utf-8", "replace"), g.decode("utf-8", "replace"), label, out)
 
 
 def png_close(e, g):
@@ -142,6 +174,7 @@ def main(argv):
         return 2
     data = data_dir(argv)
     suite = load_suite(name)
+    IGNORE.update(getattr(suite, "FILE_IGNORE", {}))
     calls_dir, cache_dir = data / "calls" / name, data / "cache" / name
     cases = [json.loads(l) for l in open(calls_dir / "cases.jsonl", encoding="utf-8")]
     expected = {a["id"]: a for a in (json.loads(l) for l in open(cache_dir / "expected.jsonl", encoding="utf-8"))}
@@ -149,6 +182,9 @@ def main(argv):
     excluded = json.loads((cache_dir / "excluded.json").read_text()) if (cache_dir / "excluded.json").exists() else {}
     todo = [c for c in cases if (not prefixes or any(c["id"].startswith(p) for p in prefixes)) and c["id"] not in excluded
             and (("--cli" in argv) if c.get("kind") == "cli" else ("--driver" in argv))]
+    # Cases on one park together (a driver can keep the park it rebuilt references from)
+    order = {id(c): i for i, c in enumerate(todo)}
+    todo.sort(key=lambda c: (json.dumps((c.get("refs") or {}).get("park"), sort_keys=True), order[id(c)]))
     timeout = float(arg(argv, "--timeout", 180))
     t0 = time.time()
     scratch = Path(tempfile.mkdtemp(prefix="calls-")).resolve()

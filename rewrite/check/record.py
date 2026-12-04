@@ -13,7 +13,9 @@ A suite is rewrite/check/suites/NAME.py (protocol.md "Call suites"). It defines
 - scenarios(rec) (optional): runs Python code that makes the calls. rec.root is the scratch folder (temp files
   go there; HOME and XDG_CONFIG_HOME point into it), rec.data the data folder, rec.unittests(names) runs
   tools/tests modules, rec.refs(mapping) names large values (id -> name) that cases carry as {"__ref__": name}.
-- CLI (optional): command-line cases, each {"id", "tool", "argv", "files"?, "env"?, "stdin"?, "compare"?}.
+- CLI (optional): command-line cases, each {"id", "tool", "argv", "files"?, "env"?, "stdin"?, "compare"?, "setup"?}.
+  setup: steps ({"tool", "argv", "may_fail"?}, or {"write": {path: text}}) run on the Python before recording; the files they leave become the
+  case's files (so a port is judged on the last command alone).
 - MAX_PER_FN, MAX_CASE_BYTES (larger calls are not recorded), MAX_PER_BUCKET (with rec.bucket set by the scenarios), judge(case, exp, got) (optional).
 
 Writes <data>/calls/<suite>/cases.jsonl and blobs/ (inputs: workers may read them), and
@@ -51,7 +53,7 @@ def put_blob(folder, b):
 BIG_FILE = 1 << 20
 
 
-def snapshot(root, blobs, limit=64 << 20):
+def snapshot(root, blobs, limit=64 << 20, big=BIG_FILE):
     """{relative path: sha256 of its bytes, or null for an empty folder}, blobs stored. Files over BIG_FILE
     (park copies) are left out: neither restored for a case nor compared after it. In a text file, the folder's
 own path is written $ROOT."""
@@ -67,7 +69,7 @@ own path is written $ROOT."""
             out[rel + "/"] = None
         for f in sorted(files):
             p = Path(dirpath) / f
-            if p.is_symlink() or p.stat().st_size > BIG_FILE:
+            if p.is_symlink() or p.stat().st_size > big:
                 continue
             b = p.read_bytes()
             if rootstr.encode() in b:
@@ -97,13 +99,18 @@ class Recorder:
     def __init__(self, suite, data, max_per_fn):
         self.suite, self.data = suite, data
         self.max = max_per_fn
-        self.root = Path(tempfile.mkdtemp(prefix="rec-")).resolve()
+        # (as deep as a replay's scratch folder, calls.py's <tmp>/calls-*/w<n>/root: relative paths out of it agree)
+        self.root = Path(tempfile.mkdtemp(prefix="rec-")).resolve() / "w" / "root"
+        self.root.mkdir(parents=True)
         self.calls_dir = data / "calls" / suite.__name__[6:]
         self.cache_dir = data / "cache" / suite.__name__[6:]
         for d in (self.calls_dir, self.cache_dir):
             shutil.rmtree(d, ignore_errors=True)
             (d / "blobs").mkdir(parents=True)
         self.cases, self.answers, self.seen, self.per_fn = [], [], set(), {}
+        self.mocked = 0
+        self.wrapped = []
+        self.guard_mocks()
         # Suites may spread cases out: at most bucket_max per function and bucket (rec.bucket, set by the scenario)
         self.bucket, self.per_bucket = None, {}
         self.bucket_max = getattr(suite, "MAX_PER_BUCKET", 10 ** 9)
@@ -112,6 +119,22 @@ class Recorder:
         self._refs = {}
         self.context = {}  # how to rebuild the values passed by reference (a suite's hooks fill it in)
         self.fs = set(getattr(suite, "FS", ()))
+
+    def guard_mocks(self):
+        """Counts unittest.mock patches in force (and plain reassignments of a target, checked at the call)."""
+        from unittest import mock
+        rec, P = self, mock._patch
+        enter, exit_ = P.__enter__, P.__exit__
+
+        def __enter__(p):
+            rec.mocked += 1
+            return enter(p)
+
+        def __exit__(p, *a):
+            rec.mocked -= 1
+            return exit_(p, *a)
+        P.__enter__, P.__exit__ = __enter__, __exit__
+        P.start, P.stop = __enter__, lambda p: __exit__(p, None, None, None)
 
     def in_blob(self, b):
         h = put_blob(self.calls_dir / "blobs", b)
@@ -181,6 +204,7 @@ class Recorder:
             return result
 
         setattr(mod, fname, wrapper)
+        self.wrapped.append((mod, fname, wrapper))
         for k, v in list(vars(mod).items()):  # tables of functions ({"Animator": (key, animator_spots)})
             if isinstance(v, dict):
                 for dk, dv in list(v.items()):
@@ -196,8 +220,8 @@ class Recorder:
                 pass
 
     def store(self, target, key, params, args, files, ans):
-        if key in self.seen:
-            return
+        if key in self.seen or self.mocked or any(getattr(m, f) is not w for m, f, w in self.wrapped):
+            return  # (a call made while a test has mocked something can't be replayed: its callees were fakes)
         self.seen.add(key)
         n = self.per_fn.get(target, 0)
         self.per_fn[target] = n + 1
@@ -225,13 +249,29 @@ class Recorder:
 
     def run_cli(self, case):
         """Runs one command-line case on the Python; returns the answer."""
-        work = Path(tempfile.mkdtemp(prefix="cli-")).resolve()
+        work = Path(tempfile.mkdtemp(prefix="cli-")).resolve() / "w"
         try:
             req = prepare_cli(case, work, self.data, self.calls_dir / "blobs")
+            if case.get("setup"):
+                # Steps run on the Python first; the folder they leave becomes the case's files.
+                for step in case.pop("setup"):
+                    if "write" in step:  # {"write": {rel: text}}: files written between steps
+                        for rel, text in step["write"].items():
+                            (work / "root" / rel).parent.mkdir(parents=True, exist_ok=True)
+                            (work / "root" / rel).write_text(fill(text, work / "root", self.data), encoding="utf-8")
+                        continue
+                    cmd = [sys.executable, str(ROOT / "tools" / f"{step['tool']}.py")] + \
+                        [fill(a, work / "root", self.data) for a in step["argv"]]
+                    r = run_cli_cmd(cmd, dict(req, stdin=step.get("stdin")), work, self.cache_dir / "blobs")
+                    if r["exit"] is not True and not step.get("may_fail"):
+                        raise RuntimeError(f"setup of {case['id']} failed: {step} -> {r['stdout'][-400:]} {r['stderr'][-1500:]}")
+                case["files"] = {rel: "" if h is None else {"blob": h} for rel, h in snapshot(work / "root", self.calls_dir / "blobs", big=req["big"]).items()}
             cmd = [sys.executable, str(ROOT / "tools" / f"{case['tool']}.py")] + req["argv"]
-            return run_cli_cmd(cmd, req, work, self.cache_dir / "blobs")
+            ans = run_cli_cmd(cmd, req, work, self.cache_dir / "blobs")
+            ans.pop("stderr")
+            return ans
         finally:
-            shutil.rmtree(work, ignore_errors=True)
+            shutil.rmtree(work.parent, ignore_errors=True)
 
 
 def cli_env(work, extra):
@@ -255,15 +295,21 @@ def prepare_cli(case, work, data, blobs):
             continue
         p.parent.mkdir(parents=True, exist_ok=True)
         if isinstance(spec, str):
-            b = spec.encode("utf-8")
+            b = fill(spec, root, data).encode("utf-8")
         elif "copy" in spec:
             b = Path(fill(spec["copy"], root, data)).read_bytes()
         else:
             b = (blobs / spec["blob"][:2] / spec["blob"]).read_bytes()
+        if b"$ROOT" in b:
+            try:
+                b = b.decode("utf-8").replace("$ROOT", str(root)).encode("utf-8")
+            except UnicodeDecodeError:
+                pass
         p.write_bytes(b)
         files[rel] = b
     argv = [fill(a, root, data) for a in case["argv"]]
-    return {"argv": argv, "env": cli_env(work, case.get("env")), "stdin": case.get("stdin")}
+    return {"argv": argv, "env": cli_env(work, case.get("env")), "stdin": case.get("stdin"),
+            "big": (16 << 20) if case.get("big_files") else BIG_FILE}
 
 
 def fill(s, root, data):
@@ -275,13 +321,14 @@ def run_cli_cmd(cmd, req, work, blobs, timeout=600):
     try:
         p = subprocess.run(cmd, input=req.get("stdin") or "", capture_output=True, text=True, encoding="utf-8",
                            errors="replace", cwd=str(root), env=req["env"], timeout=timeout)
-        code, out = p.returncode, p.stdout
+        code, out, err = p.returncode, p.stdout, p.stderr
     except subprocess.TimeoutExpired:
-        code, out = "timeout", ""
+        code, out, err = "timeout", "", ""
     except OSError as e:
-        code, out = f"failed to start: {e}", ""
+        code, out, err = f"failed to start: {e}", "", ""
     out = out.replace(str(root), "$ROOT").replace(str(work / "home"), "$HOME").replace(str(ROOT), "$REPO").replace("\r\n", "\n")
-    return {"exit": code if isinstance(code, str) else (code == 0), "stdout": out, "files": snapshot(root, blobs)}
+    return {"exit": code if isinstance(code, str) else (code == 0), "stdout": out,
+            "files": snapshot(root, blobs, big=req.get("big", BIG_FILE)), "stderr": err[-3000:]}
 
 
 def main(argv):
@@ -326,7 +373,7 @@ def main(argv):
     if missing:
         print("  no cases for: " + ", ".join(missing))
     print(f"recorded {len(rec.cases)} cases in {rec.calls_dir}")
-    shutil.rmtree(rec.root, ignore_errors=True)
+    shutil.rmtree(rec.root.parent.parent, ignore_errors=True)
 
 
 if __name__ == "__main__":

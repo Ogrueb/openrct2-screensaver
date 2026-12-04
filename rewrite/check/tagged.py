@@ -189,6 +189,9 @@ def num(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
+ISO_TIME = __import__("re").compile(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?")
+
+
 def is_time(x):
     """Unix times in seconds or milliseconds (written by the code from the clock): compared within a week."""
     return 1.5e9 <= x <= 2.5e9 or 1.5e12 <= x <= 2.5e12
@@ -247,6 +250,14 @@ def _same(e, g, path, out, tol, limit):
         if not close(e, g, tol):
             out.append((path, _short(e), _short(g)))
         return
+    if isinstance(e, str) and isinstance(g, str) and e != g and ISO_TIME.fullmatch(e) and ISO_TIME.fullmatch(g):
+        import datetime
+        a, b = (datetime.datetime.fromisoformat(x.replace("Z", "+00:00")).replace(tzinfo=None) for x in (e, g))
+        if abs((a - b).total_seconds()) > 7 * 86400:
+            out.append((path, _short(e), _short(g)))
+        return
+    if isinstance(e, dict) and set(e) == {"__ref__"}:
+        return  # park data the case passes by reference: an answer holding it is not compared there
     if isinstance(e, dict) and isinstance(g, dict):
         if set(e) == {"__float__"} or set(g) == {"__float__"}:
             if e != g:

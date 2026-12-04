@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""A stand-in for `openrct2 convert SRC OUT` in the checks: SRC holds "SAVE:<path>" (OUT gets that .park's bytes)
+or "MISSING:<ids>" (fails as OpenRCT2 does when objects are missing); anything else fails."""
+import sys
+
+if len(sys.argv) != 4 or sys.argv[1] != "convert":
+    print("usage: fake-openrct2 convert SRC OUT")
+    sys.exit(2)
+data = open(sys.argv[2], "rb").read()
+if data.startswith(b"SAVE:"):
+    with open(data[5:].decode(), "rb") as f, open(sys.argv[3], "wb") as out:
+        out.write(f.read())
+    print("Converted.")
+elif data.startswith(b"MISSING:"):
+    for i in data[8:].decode().split(","):
+        print("\x1b[31m[%s] Object not found.\x1b[0m" % i)
+    sys.exit(1)
+else:
+    print("Unable to open the save.")
+    sys.exit(1)

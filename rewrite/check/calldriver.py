@@ -57,7 +57,12 @@ def main():
                 import contextlib, io
                 buf = io.StringIO()
                 with contextlib.redirect_stdout(buf):
-                    res = f(*args)
+                    import inspect
+                    kinds = [x.kind for x in inspect.signature(f).parameters.values()]
+                    kw = args.pop() if kinds and kinds[-1] == inspect.Parameter.VAR_KEYWORD and len(args) == len(kinds) else {}
+                    star = args.pop() if inspect.Parameter.VAR_POSITIONAL in kinds and len(args) == kinds.index(inspect.Parameter.VAR_POSITIONAL) + 1 else ()
+                    res = f(*args, *star, **kw)
+                    args += ([list(star)] if star else []) + ([kw] if kw else [])
                 ans = {"ok": True, "found": True, "stdout": buf.getvalue(), "result": tagged.encode(res, {id(v): k for k, v in made.items()}),
                        "args": tagged.encode(args, {id(v): k for k, v in made.items()})}
             except BaseException as e:

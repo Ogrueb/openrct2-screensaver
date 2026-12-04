@@ -60,23 +60,28 @@ def scenarios(rec):
         setattr(mod, name, wrapped)
         return orig
 
+    keep = []  # the named values stay alive while named, so their ids are not reused
+
+    def name(obj, label):
+        rec._refs[id(obj)] = label
+        keep.append(obj)
+
     def on_counts(r, *a, **kw):
         _, counts, surface, heights = r
-        rec._refs.update({id(counts): "counts", id(surface): "surface", id(heights): "heights"})
+        name(counts, "counts"), name(surface, "surface"), name(heights, "heights")
     hook(parkinfo, "visible_element_counts", on_counts)
-    hook(parkinfo, "water_heights", lambda r, *a, **kw: rec._refs.__setitem__(id(r), "water"))
-    hook(parkinfo, "track_rides", lambda r, rd, invisible=False: rec._refs.__setitem__(
-        id(r), "trackRidesAll" if invisible else "trackRides"))
-    hook(parkinfo, "track_pieces", lambda r, *a: rec._refs.__setitem__(id(r), "trackPieces"))
-    hook(parkinfo, "large_scenery_pieces", lambda r, *a: rec._refs.__setitem__(id(r), "largeScenery"))
-    hook(parkinfo, "parse_vehicles", lambda r, *a: rec._refs.__setitem__(id(r), "vehicles"))
-    hook(parkinfo, "parse_rides", lambda r, *a: rec._refs.__setitem__(id(r), "rides"))
+    hook(parkinfo, "water_heights", lambda r, *a, **kw: name(r, "water"))
+    hook(parkinfo, "track_rides", lambda r, rd, invisible=False: name(r, "trackRidesAll" if invisible else "trackRides"))
+    hook(parkinfo, "track_pieces", lambda r, *a: name(r, "trackPieces"))
+    hook(parkinfo, "large_scenery_pieces", lambda r, *a: name(r, "largeScenery"))
+    hook(parkinfo, "parse_vehicles", lambda r, *a: name(r, "vehicles"))
+    hook(parkinfo, "parse_rides", lambda r, *a: name(r, "rides"))
     hook(mksequence, "still_track", lambda r, h, t, v, activity: rec.context.__setitem__("still_track", activity))
     hook(mksequence, "large_scenery_once", lambda r, *a: rec.context.__setitem__("large_scenery", True))
 
     def on_pool(r, counts, heights, surface, opts, water=None, map_wh=None):
         if r and r.get("rasters"):
-            rec._refs[id(r["rasters"])] = "rasters"
+            name(r["rasters"], "rasters")
             rec.context["pool_opts"] = rec.norm(__import__("tagged").encode(opts))
     hook(mksequence, "spot_pool", on_pool)
     orig_resolve = mksequence.resolve_park
@@ -84,6 +89,7 @@ def scenarios(rec):
     def resolve(entry, index, base_dir, *a, **kw):
         rec.bucket = (rec.variant, index)
         rec._refs = {}
+        keep.clear()
         rec.context = {"park": {"file": os.path.abspath(os.path.join(base_dir, entry["file"])), "member": entry.get("member")}}
         return orig_resolve(entry, index, base_dir, *a, **kw)
     mksequence.resolve_park = resolve
@@ -97,3 +103,40 @@ def scenarios(rec):
         print(f"  variant {tag}", file=sys.stderr)
         rec.variant = tag
         mksequence.build(str(p), str(rec.root / "out" / tag), use_live=False, use_edits=False)
+
+
+_cache = {}
+
+
+def resolve_ref(name, req, made):
+    """The Python's own rebuild of a value passed by reference (calldriver.py; a port does the same in Rust)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import parkinfo, mksequence, tagged
+    refs = req.get("refs") or {}
+    park = refs["park"]
+    key = (park["file"], park.get("member"), json.dumps(refs.get("still_track")), bool(refs.get("large_scenery")))
+    if key not in _cache:
+        if len(_cache) > 8:
+            _cache.clear()
+        member, data = parkinfo.read_park_bytes(park["file"], park.get("member"))
+        hdr, chunks, body = parkinfo.load(data)
+        rd = lambda cid: parkinfo.chunk_reader(chunks, body, cid)
+        _, counts, surface, heights = parkinfo.visible_element_counts(rd(0x30))
+        if "still_track" in refs:
+            mksequence.still_track(heights, parkinfo.track_rides(rd(0x30)), parkinfo.parse_vehicles(rd(0x31)), refs["still_track"])
+        if refs.get("large_scenery"):
+            mksequence.large_scenery_once(heights, parkinfo.large_scenery_pieces(rd(0x30)))
+        water = parkinfo.water_heights(rd(0x30))
+        _cache[key] = {"counts": counts, "surface": surface, "heights": heights, "water": water,
+                       "trackRides": parkinfo.track_rides(rd(0x30)), "trackRidesAll": parkinfo.track_rides(rd(0x30), invisible=True),
+                       "trackPieces": parkinfo.track_pieces(rd(0x30)), "largeScenery": parkinfo.large_scenery_pieces(rd(0x30)),
+                       "vehicles": parkinfo.parse_vehicles(rd(0x31)),
+                       "rides": parkinfo.parse_rides(rd(0x32), hdr["target"]) if rd(0x32) else {},
+                       "size": mksequence.map_size(rd(0x30))}
+    c = _cache[key]
+    if name == "rasters":
+        k = ("rasters", json.dumps(refs["pool_opts"], sort_keys=True))
+        if k not in c:
+            c[k] = mksequence.frame_rasters(c["heights"], c["surface"], c["water"], c["size"], tagged.decode(refs["pool_opts"]))
+        return c[k]
+    return c[name]

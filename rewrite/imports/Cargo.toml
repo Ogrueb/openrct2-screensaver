@@ -1,0 +1,19 @@
+[package]
+name = "imports"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "imports-driver"
+path = "src/bin/imports-driver.rs"
+
+[[bin]]
+name = "imports-cli"
+path = "src/bin/imports-cli.rs"
+
+[dependencies]
+rctcall = { path = "../rctcall" }
+serde_json = { version = "1", features = ["preserve_order"] }

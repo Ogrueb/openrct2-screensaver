@@ -1,0 +1,19 @@
+[package]
+name = "pipeline"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "pipeline-driver"
+path = "src/bin/pipeline-driver.rs"
+
+[[bin]]
+name = "pipeline-cli"
+path = "src/bin/pipeline-cli.rs"
+
+[dependencies]
+rctcall = { path = "../rctcall" }
+serde_json = { version = "1", features = ["preserve_order"] }
