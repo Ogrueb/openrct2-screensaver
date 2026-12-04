@@ -590,6 +590,7 @@ See README.md for usage.
   oracle, expected answers cached with the test parks in `~/rct-rewrite-data`, outside the repo), priced from
   transcripts (`score.py`, the lead by `lead_usage.py`) per line of Python (`pysize.py`). Workers sign in with
   `RCT_WORKER_OAUTH_TOKEN` from the cloud environment (threads from 4 December hold no inheritable sign-in; promotional
-  API credits refuse Claude Code). First run `p1-leaf` (unzstd, then the .park reader): `runs/p1-leaf/HANDOVER.md`.
+  API credits refuse Claude Code). First run `p1-leaf` (unzstd, then the .park reader): `runs/p1-leaf/HANDOVER.md`. Second run `p2-spots` (the scoring stage, `spot_pool` and `spot_views`' picks; floats within 1%, Python's
+  compensated `sum` copied): $5.26 with $2.73 of it building the check; `rewrite/estimate.md` sizes the rest ($80-200, likely $125).
 - `docs/roadmap.md`: planned work, and what was done with the decisions made on the way.
 - `docs/known-issues.md`: problems in parks or third-party content that the project does not fix.

@@ -93,3 +93,39 @@ Payload: `interface`, `parse_interface(r)`: `{"viewX", "viewY", "zoom", "rotatio
 `ok` and `found` always; the payload only when both are true. Objects member by member (members the
 expected answer lacks are ignored, so a driver may add its own), lists item by item, numbers by value,
 booleans only equal booleans, strings exactly. `error` is never compared.
+
+## Suite `spots` (pilot p2)
+
+Request: `{"op": "spots", "path": "...", "options": {...}}`. The file is a `.park` file (read as the `park`
+suite reads it). `options` holds every view option the stage reads (names and meanings as in
+`tools/mksequence.py`'s `VIEW_DEFAULTS`), already merged over the defaults; a driver needs no defaults of its
+own. Run the scoring stage as `resolve_park` runs it for a park with generated views, with these settings fixed:
+`saved_rotation` is the park's saved rotation (`parse_interface`), `districts` is false and `tower_views` 0
+(later stages, not part of this one). That is: `visible_element_counts` of chunk 0x30; `still_track` when
+`track_activity` is not `"all"`; `large_scenery_once` when `large_scenery` is `"object"`; `spot_pool` with the
+park's `water_heights` and `map_size`; then `spot_views`' picks. `found` is false when the park has no chunk 0x30
+or no chunk 0x20.
+
+Payload:
+
+- `bounds`: `content_bounds` (`x0`, `y0`, `x1`, `y1`, `z0`, `z1`, `cx`, `cy`, `zm`), or `null` when the park has no
+  content (`spot_pool` returns None); then `overview` is `null`, `levels` `{}` and `picks` `[]`, and nothing else is read.
+- `size`: the pool's `size`; `detailed`: the number of tiles in the pool's `detailed`.
+- `overview`: the pool's first view, `{"x", "y", "z", "zoom"}`.
+- `levels`: an object keyed by zoom level in decimal (`"-2"`), each a list of that level's candidates in any order,
+  each `{"score", "aim": [x, y, z], "cell", "rotation", "spotScore", "seen", "active", "spot": [x, y, z], "fill"}`:
+  the candidate list's members in order (score after the fill factor, aim x/y/z, cell, rotation or `null` when
+  rotation is not `"auto"`, the spot's own score, seen share, active share, the spot's anchor, frame fill).
+- `picks`: the close-ups `spot_views` picks, in pick order (the overview not included), each `{"zoom", "cell",
+  "rotation", "spot": [x, y, z], "x", "y", "z", "rank", "lead", "holdScore"}`: `rotation` the view's (as
+  `spot_views` sets it for each `rotation` mode), `spot` the candidate's spot anchor, `x`/`y`/`z` the view's rounded
+  position, `rank` and `lead` as in the pick's `why` but not rounded (`lead` `null` without a runner-up), and
+  `holdScore` the hold score `spot_views` passes to `spot_holds` for that view.
+
+Comparison for this suite (`run.py`, `judge_spots`): numbers that come from float arithmetic are compared within a
+relative tolerance of 1% (scores, shares, fills, ranks, leads, hold scores); spot and aim coordinates within 0.01 tile
+(z within 1 world unit); view positions and overview position within 1; `cx`, `cy` within 0.011; other integers
+exactly. Candidates are matched by cell, rotation and spot, in any order. A candidate present on only one side passes
+when its spot score is within the tolerance of `min_score` or its fill within it of `fill_min`. Picks are compared in
+order; a different pick passes when the expected pick's `lead` is at most 1.01 and the two picks' ranks are within the
+tolerance, and the picks after it are then not compared.

@@ -42,6 +42,21 @@ Everything private lives outside the repository, in `~/rct-rewrite-data` (or `--
   variants (zstd and uncompressed bodies, chunks dropped from the table, six truncations, bad magic,
   garbage, an empty file).
 
+## Suite `spots` (pilot p2, 2026-12-04)
+
+231 cases: the 21 test parks under 11 option variants (`SPOT_VARIANTS` in `common.py`: the defaults, the three other
+rotation modes, `aim = "visible"` with `hide_own` and `hide_weighted`, map-anchored grids with cell falloff and a tie
+margin, still track and per-object large scenery, no frame fill, angle weights with other zoom and budget values,
+and a smaller window with other fill thresholds). The oracle (`op_spots`) runs `resolve_park`'s prefix and
+`spot_pool`, then `spot_views` with `district_views` and `tower_views` off and `spot_holds` replaced, to read the
+hold scores; the picks' `why` is read unrounded. Filling takes 8 min here. A case's cache key includes its
+options' digest, so a changed variant is asked again.
+
+Comparison is `judge_spots` in `run.py` (protocol.md "Suite spots"): 1% relative on float values, candidates
+matched by spot in any order, threshold-borderline candidates forgiven, a near-tie pick (lead ≤ 1.01) passing.
+Tested with a mutant driver serving the cache back: shuffled candidate order and 1e-9 noise pass (42/42 cases);
+scores 5% off and a dropped pick fail (0/42).
+
 ## Excluded
 
 - `z/bad-cut00`: the Python decoder never returns. The frame is cut inside its first block header, and it

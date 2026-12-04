@@ -23,7 +23,7 @@ pub use objects::{DescriptorSpan, ObjectRef, ObjectTable, PackedObject, PackedSp
 pub use report::Report;
 pub use rides::Ride;
 pub use sections::Interface;
-pub use tiles::{ByteSummary, Digest, TileSurvey, TrackSurvey};
+pub use tiles::{column_row, ByteSummary, Digest, Scene, Spot, Stack, TileSurvey, TrackSurvey};
 pub use vehicles::Vehicle;
 
 use error::Result;
@@ -52,6 +52,18 @@ impl ParkFile {
 
     pub fn tiles(&self) -> Result<Option<TileSurvey>> {
         self.chunk(CHUNK_TILES).map(tiles::survey).transpose()
+    }
+
+    pub fn scene(&self) -> Result<Option<Scene>> {
+        self.chunk(CHUNK_TILES).map(tiles::scene).transpose()
+    }
+
+    pub fn track_rides(&self) -> Result<Option<BTreeMap<Spot, u16>>> {
+        self.chunk(CHUNK_TILES).map(tiles::track_rides).transpose()
+    }
+
+    pub fn large_scenery_pieces(&self) -> Result<Option<BTreeMap<Spot, (u16, u8)>>> {
+        self.chunk(CHUNK_TILES).map(tiles::large_scenery_pieces).transpose()
     }
 
     pub fn tracks(&self) -> Result<Option<TrackSurvey>> {

@@ -13,7 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-import parkinfo, unzstd  # noqa: E402
+import builtins  # noqa: E402
+import mksequence, parkinfo, unzstd  # noqa: E402
 
 
 def sha(b):
@@ -121,7 +122,63 @@ def op_interface(req):
     return {"ok": True, "found": True, "interface": parkinfo.parse_interface(r)}
 
 
-OPS = {"decompress": op_decompress, "report": op_report, "tiles": op_tiles, "tracks": op_tracks,
+def op_spots(req):
+    """The scoring stage of tools/mksequence.py, as resolve_park runs it for a generated park: the park's
+    elements (visible_element_counts), still_track and large_scenery_once where the options ask for them,
+    spot_pool (the scored candidates), then spot_views' picks and hold scores. district_views and
+    tower_views, later stages, are turned off; spot_holds is replaced to read the hold scores."""
+    data = Path(req["path"]).read_bytes()
+    hdr, chunks, body = parkinfo.load(data)
+
+    def at(cid):
+        return parkinfo.chunk_reader(chunks, body, cid)
+    if at(0x30) is None or at(0x20) is None:
+        return {"ok": True, "found": False}
+    saved = parkinfo.parse_interface(at(0x20))
+    _, counts, surface, heights = parkinfo.visible_element_counts(at(0x30))
+    opts = {**mksequence.VIEW_DEFAULTS, **req["options"], "saved_rotation": saved["rotation"],
+            "districts": False, "tower_views": 0}
+    if opts["track_activity"] != "all":
+        mksequence.still_track(heights, parkinfo.track_rides(at(0x30)), parkinfo.parse_vehicles(at(0x31)),
+                               0 if opts["track_activity"] == "moving" else float(opts["track_activity"]))
+    if opts["large_scenery"] == "object":
+        mksequence.large_scenery_once(heights, parkinfo.large_scenery_pieces(at(0x30)))
+    pool = mksequence.spot_pool(counts, heights, surface, opts, water=parkinfo.water_heights(at(0x30)),
+                                map_wh=mksequence.map_size(at(0x30)))
+    if pool is None:
+        return {"ok": True, "found": True, "bounds": None, "overview": None, "levels": {}, "picks": []}
+    holds = []
+    keep_round, keep_holds = mksequence.__dict__.get("round"), mksequence.spot_holds
+    # the picks' `why` is rounded to 3 places for the scores file: read it unrounded
+    mksequence.round = lambda v, n=None: v if n == 3 else builtins.round(v, n)
+    mksequence.spot_holds = lambda views, scores, o: holds.append(list(scores))
+    try:
+        views = mksequence.spot_views(counts, heights, surface, opts, pool=pool)
+    finally:
+        mksequence.spot_holds = keep_holds
+        if keep_round is None:
+            del mksequence.round
+        else:
+            mksequence.round = keep_round
+
+    def cand(c):
+        return {"score": c[0], "aim": [c[1], c[2], c[3]], "cell": c[4], "rotation": c[5], "spotScore": c[6],
+                "seen": c[7], "active": c[8], "spot": list(c[9]), "fill": c[10]}
+    picks = []
+    for v, hold in zip(views[1:], holds[0] if holds else []):
+        zoom, spot, cell = v["_spot"]
+        picks.append({"zoom": zoom, "cell": cell, "rotation": v["rotation"], "spot": list(spot),
+                      "x": v["x"], "y": v["y"], "z": v["z"], "rank": v["why"]["rank"], "lead": v["why"]["lead"],
+                      "holdScore": hold})
+    o = pool["views"][0]
+    return {"ok": True, "found": True, "bounds": pool["bounds"], "size": pool["size"],
+            "detailed": len(pool["detailed"]),
+            "overview": {"x": o["x"], "y": o["y"], "z": o["z"], "zoom": o["zoom"]},
+            "levels": {str(z): [cand(c) for c in cs] for z, cs in sorted(pool["levels"].items())},
+            "picks": picks}
+
+
+OPS = {"spots": op_spots, "decompress": op_decompress, "report": op_report, "tiles": op_tiles, "tracks": op_tracks,
        "vehicles": op_vehicles, "rides": op_rides, "objects": op_objects, "interface": op_interface}
 
 

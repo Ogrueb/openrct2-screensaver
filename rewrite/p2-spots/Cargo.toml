@@ -1,0 +1,20 @@
+[package]
+name = "spots"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "spots"
+path = "src/lib.rs"
+
+[[bin]]
+name = "spots-driver"
+path = "src/bin/spots-driver.rs"
+
+[dependencies]
+parkread = { path = "../p1-leaf" }
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+debug = false

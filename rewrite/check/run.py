@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Runs a driver over a suite's cases and compares each answer with the oracle's cached answer.
 
-    python3 rewrite/check/run.py --suite zstd|park --driver "<command>" [--only P1,P2] [--data DIR]
+    python3 rewrite/check/run.py --suite zstd|park|spots --driver "<command>" [--only P1,P2] [--data DIR]
                                  [--log FILE] [--note TEXT] [--timeout S]
-    python3 rewrite/check/run.py --suite zstd|park --fill [--refresh] [--only ...]   # ask the oracle
+    python3 rewrite/check/run.py --suite zstd|park|spots --fill [--refresh] [--only ...]   # ask the oracle
 
 The driver speaks rewrite/check/protocol.md. Expected answers live in <data>/cache/<suite>/, keyed by
 case id and the SHA-256 of the case's input, outside the repository; --fill asks the oracle
@@ -80,6 +80,14 @@ class Driver:
             self.p = None
 
 
+def input_digest(req):
+    """The case's input: the file's SHA-256, and the options where the request carries them."""
+    d = sha_file(req["path"])
+    if "options" in req:
+        d += ":" + hashlib.sha256(json.dumps(req["options"], sort_keys=True).encode()).hexdigest()[:16]
+    return d
+
+
 def sha_file(path):
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -123,7 +131,7 @@ def compare(exp, got, path, out):
         out.append(f"{path}: expected {short(exp)}, got {short(got)}")
 
 
-def judge(exp, got):
+def judge(exp, got, req=None):
     if isinstance(got, str):
         return [got]
     diffs = []
@@ -132,8 +140,116 @@ def judge(exp, got):
             diffs.append(f"{k}: expected {short(exp.get(k))}, got {short(got.get(k))}")
     if diffs or not (exp.get("ok") and exp.get("found")):
         return diffs
+    if req and req.get("op") == "spots":
+        return judge_spots(exp, got, req)
     compare({k: v for k, v in exp.items() if k not in ("ok", "found")}, got, "", diffs)
     return diffs
+
+
+# Suite `spots` (protocol.md "Suite spots"): floats within a relative tolerance, candidates matched by
+# their spot, and a different pick passing when it was a near-tie (owner, 2026-12-04).
+FORGIVEN = {"borderline": 0, "near-tie": 0}  # how often the spots judge used its leeway
+TOL = 0.01      # relative, for scores, fills and shares
+COORD = 0.01    # tiles, for spot and aim x, y (world units / 100 for z)
+
+
+def close(e, g, tol=TOL):
+    if e is None or g is None:
+        return e is g
+    return abs(e - g) <= max(tol * max(abs(e), abs(g)), 1e-9)
+
+
+def near_point(a, b):
+    return (abs(a[0] - b[0]) <= COORD and abs(a[1] - b[1]) <= COORD and abs(a[2] - b[2]) <= COORD * 100)
+
+
+def borderline(c, opts):
+    """A candidate on one side only is forgiven when it sits at a threshold: its spot score at
+    min_score, or its frame fill at fill_min, within the tolerance."""
+    return close(c["spotScore"], float(opts["min_score"])) or (
+        float(opts["fill_min"]) and close(c["fill"], float(opts["fill_min"])))
+
+
+def judge_spots(exp, got, req):
+    out, opts = [], req["options"]
+    for k in ("bounds", "overview"):
+        if exp[k] is None or got.get(k) is None:
+            if exp[k] is not got.get(k):
+                out.append(f"{k}: expected {short(exp[k])}, got {short(got.get(k))}")
+            continue
+        for m, v in exp[k].items():
+            g = got[k].get(m) if isinstance(got[k], dict) else None
+            ok = (isinstance(g, (int, float)) and not isinstance(g, bool)
+                  and (abs(v - g) <= 0.011 if m in ("cx", "cy") else abs(v - g) <= 1 if m in ("x", "y", "z", "zm") else v == g))
+            if not ok:
+                out.append(f"{k}.{m}: expected {short(v)}, got {short(g)}")
+    if exp.get("bounds") is None:
+        return out
+    for k in ("size", "detailed"):
+        if exp[k] != got.get(k):
+            out.append(f"{k}: expected {exp[k]}, got {short(got.get(k))}")
+    levels = got.get("levels")
+    if not isinstance(levels, dict):
+        return out + ["levels: missing"]
+    for zoom in sorted(set(exp["levels"]) | set(levels), key=int):
+        e_list, g_list = exp["levels"].get(zoom, []), list(levels.get(zoom, []))
+        unmatched = []
+        for c in e_list:
+            best = None
+            for i, d in enumerate(g_list):
+                if (d.get("cell") == c["cell"] and d.get("rotation") == c["rotation"]
+                        and isinstance(d.get("spot"), list) and len(d["spot"]) == 3 and near_point(c["spot"], d["spot"])):
+                    best = i
+                    break
+            if best is None:
+                if borderline(c, opts):
+                    FORGIVEN["borderline"] += 1
+                else:
+                    unmatched.append(c)
+                continue
+            d = g_list.pop(best)
+            bad = [m for m in ("score", "spotScore", "seen", "active", "fill") if not close(c[m], d.get(m))]
+            if not (isinstance(d.get("aim"), list) and len(d["aim"]) == 3 and near_point(c["aim"], d["aim"])):
+                bad.append("aim")
+            if bad:
+                out.append(f"levels[{zoom}] spot {short([round(v, 2) for v in c['spot']])} cell {c['cell']} rotation "
+                           f"{c['rotation']}: " + ", ".join(f"{m} expected {short(c[m])} got {short(d.get(m))}" for m in bad))
+        for c in unmatched:
+            out.append(f"levels[{zoom}]: missing candidate {short(c)}")
+        for d in g_list:
+            if isinstance(d, dict) and "spotScore" in d and "fill" in d and borderline(d, opts):
+                FORGIVEN["borderline"] += 1
+            else:
+                out.append(f"levels[{zoom}]: unexpected candidate {short(d)}")
+    picks = got.get("picks")
+    if not isinstance(picks, list):
+        return out + ["picks: missing"]
+    e_picks = exp["picks"]
+    for i, e in enumerate(e_picks):
+        if i >= len(picks):
+            out.append(f"picks: expected {len(e_picks)}, got {len(picks)}")
+            break
+        g = picks[i]
+        same = (isinstance(g, dict) and g.get("zoom") == e["zoom"] and g.get("cell") == e["cell"]
+                and g.get("rotation") == e["rotation"] and isinstance(g.get("spot"), list) and len(g["spot"]) == 3
+                and near_point(e["spot"], g["spot"]))
+        if not same:
+            # A different pick passes when the expected pick led its runner-up by no more than the
+            # tolerance and the two winners rank within it; the picks after it are not compared.
+            if not (e["lead"] is not None and e["lead"] <= 1 + TOL and isinstance(g, dict) and close(e["rank"], g.get("rank"))):
+                out.append(f"picks[{i}]: expected {short(e)}, got {short(g)}")
+            else:
+                FORGIVEN["near-tie"] += 1
+            return out
+        bad = [m for m in ("rank", "holdScore") if not close(e[m], g.get(m))]
+        if e["lead"] is not None and not close(e["lead"], g.get("lead")):
+            bad.append("lead")
+        bad += [m for m in ("x", "y", "z") if not (isinstance(g.get(m), (int, float)) and abs(e[m] - g[m]) <= 1)]
+        if bad:
+            out.append(f"picks[{i}]: " + ", ".join(f"{m} expected {short(e[m])} got {short(g.get(m))}" for m in bad))
+    if len(picks) > len(e_picks):
+        out.append(f"picks: expected {len(e_picks)}, got {len(picks)}")
+    return out
 
 
 def main(argv):
@@ -159,7 +275,7 @@ def main(argv):
         oracle.start()
         asked = 0
         for cid, req in todo:
-            f, digest = cache_file(cid), sha_file(req["path"])
+            f, digest = cache_file(cid), input_digest(req)
             if f.exists() and "--refresh" not in argv and json.loads(f.read_text())["input_sha256"] == digest:
                 continue
             ans = oracle.ask(req)
@@ -187,17 +303,19 @@ def main(argv):
             failed += 1
             continue
         entry = json.loads(f.read_text())
-        if entry["input_sha256"] != sha_file(req["path"]):
+        if entry["input_sha256"] != input_digest(req):
             print(f"FAIL {cid}: input changed since the answer was cached (run with --fill)")
             failed += 1
             continue
-        diffs = judge(entry["answer"], driver.ask(req))
+        diffs = judge(entry["answer"], driver.ask(req), req)
         if diffs:
             failed += 1
             print(f"FAIL {cid}: " + "; ".join(diffs[:5]) + (f"; ... {len(diffs) - 5} more" if len(diffs) > 5 else ""))
         else:
             passed += 1
     driver.stop()
+    if suite == "spots":
+        print(f"spots leeway used: {FORGIVEN['borderline']} borderline candidates, {FORGIVEN['near-tie']} near-tie picks")
     secs = time.time() - t0
     if arg(argv, "--log"):
         log = Path(arg(argv, "--log"))
