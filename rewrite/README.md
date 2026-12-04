@@ -15,6 +15,7 @@ merges.
 | --- | --- |
 | `tools/lean_rust.py` | Starts one worker as a lean `claude -p` session and waits (from the handoff; paths unchanged). |
 | `tools/score.py` | Prices sessions from Claude Code transcripts (`~/.claude/projects`), per model. |
+| `tools/lead_usage.py` | Prices the lead from its session history, where its transcript is not in the container. |
 | `tools/prices.json` | List prices, checked 2026-12-04 against platform.claude.com's pricing page. |
 | `tools/pysize.py` | The size unit: code lines per top-level function or class (blank, comment and docstring lines left out). |
 | `tools/coverage_size.py` | Joins a worker's coverage list to `pysize.py`: lines by yes / partial / no. |
