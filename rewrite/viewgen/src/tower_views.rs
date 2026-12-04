@@ -17,6 +17,9 @@ use crate::view::{TowerReport, TowerWhy, View, Why};
 ///
 /// `None` when the park has no towers, otherwise whether any view was added.
 pub fn tower_views(views: &mut Vec<View>, scores: &mut Vec<f64>, map: &Map, rasters: Option<&Rasters>, opts: &ViewOptions) -> Result<Option<bool>> {
+    if views.is_empty() {
+        return Err(ViewError::Degenerate("no views"));
+    }
     let towers = tower_points(map, &opts.detect)?;
     if towers.is_empty() {
         return Ok(None);

@@ -24,10 +24,8 @@ fn probe(table: &[Option<usize>], key: usize) -> usize {
     let mut perturb = key;
     loop {
         let probes = if i + LINEAR_PROBES <= mask { LINEAR_PROBES } else { 0 };
-        for slot in i..=i + probes {
-            if table[slot].is_none() || table[slot] == Some(key) {
-                return slot;
-            }
+        if let Some(slot) = (i..=i + probes).find(|&s| table[s].is_none() || table[s] == Some(key)) {
+            return slot;
         }
         perturb >>= PERTURB_SHIFT;
         i = (i.wrapping_mul(5).wrapping_add(1).wrapping_add(perturb)) & mask;

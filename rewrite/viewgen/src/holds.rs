@@ -39,3 +39,33 @@ pub fn spot_holds(holds: &mut [Option<f64>], scores: &[f64], o: &HoldOptions) ->
     let held: Option<Vec<f64>> = holds.iter().copied().collect();
     Ok(round_to(held.ok_or(ViewError::Degenerate("a view has no hold"))?.into_iter().exact_sum(), 1))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn options() -> HoldOptions {
+        HoldOptions { base_views: 4, view_time: 5.0, park_time: 30.0, overview_time: 1.0, overview_lead: 2.0 }
+    }
+
+    #[test]
+    fn a_lone_overview_holds_the_park_time() {
+        let mut holds = [None];
+        assert_eq!(spot_holds(&mut holds, &[], &options()).unwrap(), 30.0);
+        assert_eq!(holds[0], Some(30.0));
+    }
+
+    #[test]
+    fn the_overview_outlasts_every_close_up() {
+        let mut holds = [None; 4];
+        let total = spot_holds(&mut holds, &[3.0, 2.0, 1.0], &options()).unwrap();
+        let held: Vec<f64> = holds.iter().flatten().copied().collect();
+        assert!(held[0] >= held[1] + 2.0 - 0.1);
+        assert!((total - 30.0).abs() < 0.2);
+    }
+
+    #[test]
+    fn views_without_scores_are_an_error() {
+        assert!(spot_holds(&mut [None, None], &[], &options()).is_err());
+    }
+}

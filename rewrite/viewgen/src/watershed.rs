@@ -228,6 +228,9 @@ pub fn merge_basins(peaks: &[(usize, f64)], saddles: &[((usize, usize), f64)], s
     peaks.iter().map(|&(b, _)| Ok((b, find(&mut parent, b)?))).collect()
 }
 
+/// A district's root basin and the points in it.
+type Group = (i64, Vec<usize>);
+
 /// The result of grouping points into districts.
 #[derive(Debug)]
 pub struct Districts {
@@ -290,7 +293,7 @@ pub fn districts_of(points: &[Point], map: &Map, bounds: &Bounds, opts: &Distric
     };
     let cap = opts.max * points.len() as f64;
     let group_points = |merged: &HashMap<i64, i64>| {
-        let mut groups: Vec<(i64, Vec<usize>)> = Vec::new();
+        let mut groups: Vec<Group> = Vec::new();
         for (i, &b) in basin_of.iter().enumerate() {
             let root = find(merged, b);
             match groups.iter_mut().find(|g| g.0 == root) {
@@ -303,7 +306,7 @@ pub fn districts_of(points: &[Point], map: &Map, bounds: &Bounds, opts: &Distric
     // small districts join the neighbour they are best connected to
     loop {
         let groups = group_points(&merged);
-        let mut small: Option<&(i64, Vec<usize>)> = None;
+        let mut small: Option<&Group> = None;
         for g in groups.iter().filter(|g| (g.1.len() as i64) < opts.min && g.0 >= 0) {
             if small.is_none_or(|s| g.1.len() < s.1.len()) {
                 small = Some(g);
@@ -311,11 +314,11 @@ pub fn districts_of(points: &[Point], map: &Map, bounds: &Bounds, opts: &Distric
         }
         let Some(small) = small else { break };
         let b = small.0;
-        let others: Vec<&(i64, Vec<usize>)> = groups.iter().filter(|g| g.0 != b && g.0 >= 0).collect();
+        let others: Vec<&Group> = groups.iter().filter(|g| g.0 != b && g.0 >= 0).collect();
         if others.is_empty() {
             break;
         }
-        let mut target: Option<(&(i64, Vec<usize>), (bool, f64, usize))> = None;
+        let mut target: Option<(&Group, (bool, f64, usize))> = None;
         for o in &others {
             let key = ((o.1.len() + small.1.len()) as f64 <= cap, connection(&merged, b, o.0), o.1.len());
             let better = match &target {
@@ -346,8 +349,8 @@ pub fn districts_of(points: &[Point], map: &Map, bounds: &Bounds, opts: &Distric
         merged.insert(b, target);
     }
     let groups = group_points(&merged);
-    let score_of = |g: &(i64, Vec<usize>)| -g.1.iter().map(|&i| points[i].score).exact_sum();
-    let mut order: Vec<&(i64, Vec<usize>)> = groups.iter().collect();
+    let score_of = |g: &Group| -g.1.iter().map(|&i| points[i].score).exact_sum();
+    let mut order: Vec<&Group> = groups.iter().collect();
     order.sort_by(|a, b| score_of(a).partial_cmp(&score_of(b)).unwrap_or(std::cmp::Ordering::Equal));
     let index: HashMap<i64, usize> = order.iter().enumerate().map(|(k, g)| (g.0, k)).collect();
     let tiles = found
@@ -356,4 +359,33 @@ pub fn districts_of(points: &[Point], map: &Map, bounds: &Bounds, opts: &Distric
         .filter_map(|&(t, b)| index.get(&find(&merged, b as i64)).map(|&k| (t, k)))
         .collect();
     Ok(Districts { groups: order.iter().map(|g| g.1.clone()).collect(), tiles, basins: raw })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn blur_keeps_the_mass_away_from_the_edges() {
+        let mut grid = vec![0.0; 15 * 15];
+        grid[7 * 15 + 7] = 1.0;
+        let blurred = gaussian_blur(&grid, 15, 15, 1.0).unwrap();
+        let total: f64 = blurred.iter().sum();
+        assert!((total - 1.0).abs() < 1e-9);
+        assert!(blurred[7 * 15 + 7] > blurred[7 * 15 + 8]);
+    }
+
+    #[test]
+    fn a_short_grid_is_an_error() {
+        assert!(gaussian_blur(&[0.0; 3], 2, 2, 1.0).is_err());
+    }
+
+    #[test]
+    fn shallow_dips_merge() {
+        let peaks = [(0, 10.0), (1, 8.0)];
+        let saddles = [((0, 1), 7.5)];
+        let sizes = Sizes { total: 0, per_basin: HashMap::new() };
+        let merged = merge_basins(&peaks, &saddles, &sizes, &DistrictOptions::default()).unwrap();
+        assert_eq!(merged, vec![(0, 0), (1, 0)]);
+    }
 }

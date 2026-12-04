@@ -81,9 +81,7 @@ pub fn bounds_from(v: &Value) -> Fallible<Bounds> {
     })
 }
 
-pub fn bounds_to(b: &Bounds) -> Value {
-    json!({"x0": b.x0, "y0": b.y0, "x1": b.x1, "y1": b.y1, "z0": b.z0, "z1": b.z1, "cx": b.cx, "cy": b.cy, "zm": b.zm})
-}
+pub use viewgen::json::bounds_value as bounds_to;
 
 fn triple(v: &Value) -> Fallible<[f64; 3]> {
     match list(v)?.as_slice() {

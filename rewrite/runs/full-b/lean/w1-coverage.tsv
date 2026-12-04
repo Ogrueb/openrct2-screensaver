@@ -1,29 +1,29 @@
 py_function	file	used	note
-load_park	tools/districts.py		
-above_water	tools/districts.py		
-built_tops	tools/districts.py		
-distance	tools/districts.py		
-snap	tools/districts.py		
-spot_points	tools/districts.py		
-tower_points	tools/districts.py		
-animation_points	tools/districts.py		
-gaussian_blur	tools/districts.py		
-basins	tools/districts.py		
-merge_basins	tools/districts.py		
-districts_of	tools/districts.py		
-Image	tools/districts.py		
-point_colour	tools/districts.py		
-draw	tools/districts.py		
-render_files	tools/districts.py		
-draw_on_render	tools/districts.py		
-main	tools/districts.py		
-<module>	tools/districts.py		
-screen_extent	tools/mksequence.py		
-fit_zoom	tools/mksequence.py		
-overview_zoom	tools/mksequence.py		
-outside_content	tools/mksequence.py		
-spot_holds	tools/mksequence.py		
-spot_views	tools/mksequence.py		
-tower_views	tools/mksequence.py		
-district_views	tools/mksequence.py		
-grid_views	tools/mksequence.py		
+load_park	tools/districts.py	partial	cli.rs: the park, name, interface, above_water; companion animations are not read (no companion_views in this crate)
+above_water	tools/districts.py	yes	points::above_water edits the map in place
+built_tops	tools/districts.py	yes	points::built_tops
+distance	tools/districts.py	yes	points::distance
+snap	tools/districts.py	yes	points::snap
+spot_points	tools/districts.py	yes	points::spot_points on spots' picks
+tower_points	tools/districts.py	yes	points::tower_points
+animation_points	tools/districts.py	yes	points::animation_points over typed AnimationView
+gaussian_blur	tools/districts.py	yes	watershed::gaussian_blur, kernel sum compensated
+basins	tools/districts.py	yes	watershed::basins; CPython set order emulated (pyset)
+merge_basins	tools/districts.py	yes	watershed::merge_basins
+districts_of	tools/districts.py	yes	watershed::districts_of
+Image	tools/districts.py	yes	draw::Image
+point_colour	tools/districts.py	no	unused in the Python (draw indexes COLOURS itself)
+draw	tools/districts.py	yes	draw::draw
+render_files	tools/districts.py	no	needs mksequence.build and drawviews; --renders exits 1 like a missing Pillow
+draw_on_render	tools/districts.py	no	Pillow compositing; not carried
+main	tools/districts.py	yes	cli::run; --renders fails, animations empty
+<module>	tools/districts.py	yes	DEFAULTS, colours, font as consts in options.rs / draw.rs / cli.rs
+screen_extent	tools/mksequence.py	yes	screen::screen_extent
+fit_zoom	tools/mksequence.py	yes	screen::fit_zoom
+overview_zoom	tools/mksequence.py	yes	screen::overview_zoom
+outside_content	tools/mksequence.py	yes	screen::outside_content (no case in the suite)
+spot_holds	tools/mksequence.py	yes	holds::spot_holds
+spot_views	tools/mksequence.py	yes	generate::spot_views over spots' pool and picks
+tower_views	tools/mksequence.py	yes	tower_views::tower_views
+district_views	tools/mksequence.py	yes	district_views::district_views
+grid_views	tools/mksequence.py	yes	grid::grid_views

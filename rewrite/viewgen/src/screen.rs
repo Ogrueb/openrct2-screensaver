@@ -85,3 +85,25 @@ pub fn screen_point(x: f64, y: f64, z: f64, rotation: i64) -> (f64, f64) {
     };
     (b - a, (a + b) / 2.0 - z)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bounds() -> Bounds {
+        Bounds { x0: 0, y0: 0, x1: 9, y1: 9, z0: 0, z1: 80, cx: 5.0, cy: 5.0, zm: 40 }
+    }
+
+    #[test]
+    fn extent_covers_the_box_corners() {
+        let ((x0, x1), (y0, y1)) = screen_extent(&bounds(), 0);
+        assert_eq!((x0, x1), (-320, 320));
+        assert_eq!((y0, y1), (-80, 320));
+    }
+
+    #[test]
+    fn a_small_park_is_shown_no_wider_than_zoom_zero() {
+        assert_eq!(overview_zoom_default(&bounds(), 0), -1);
+        assert_eq!(fit_zoom(((0, 5000), (0, 100)), [1920, 1080]), 2);
+    }
+}

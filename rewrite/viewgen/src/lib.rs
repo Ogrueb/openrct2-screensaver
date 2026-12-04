@@ -2,8 +2,11 @@
 //! interest and watershed districts of `tools/districts.py`.
 #![forbid(unsafe_code)]
 
+pub mod cli;
 pub mod district_views;
+pub mod draw;
 pub mod error;
+pub mod json;
 pub mod generate;
 pub mod grid;
 pub mod holds;

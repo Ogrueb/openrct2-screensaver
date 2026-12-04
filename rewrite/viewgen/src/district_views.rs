@@ -58,6 +58,9 @@ fn move_to(v: &mut View, c: &Candidate) {
     v.z = round_int(c.aim[2]);
 }
 
+/// What makes two close-ups the same: position, zoom and angle.
+type ViewKey = (i64, i64, i64, i32, Option<i64>);
+
 #[derive(Clone, Copy, PartialEq)]
 enum Change {
     Angle,
@@ -227,7 +230,7 @@ pub fn district_views(views: &mut Vec<View>, pool: &Pool, map: &Map, opts: &View
         }
     }
     // close-ups made identical by the home settings merge into one
-    let mut seen: Vec<((i64, i64, i64, i32, Option<i64>), usize)> = Vec::new();
+    let mut seen: Vec<(ViewKey, usize)> = Vec::new();
     let mut gone: Vec<usize> = Vec::new();
     for &i in &close {
         let v = &views[i];
