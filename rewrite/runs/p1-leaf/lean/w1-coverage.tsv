@@ -1,0 +1,14 @@
+py_function	file	used	note
+ZstdError	tools/unzstd.py		
+decompress	tools/unzstd.py		
+BackBits	tools/unzstd.py		
+read_fse_table	tools/unzstd.py		
+fse_decode_table	tools/unzstd.py		
+huffman_table	tools/unzstd.py		
+huffman_stream	tools/unzstd.py		
+Frame	tools/unzstd.py		
+literals	tools/unzstd.py		
+sequence_table	tools/unzstd.py		
+block	tools/unzstd.py		
+decode	tools/unzstd.py		
+<module>	tools/unzstd.py		
