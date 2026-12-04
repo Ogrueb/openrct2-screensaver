@@ -17,3 +17,11 @@ path = "src/bin/imports-cli.rs"
 [dependencies]
 rctcall = { path = "../rctcall" }
 serde_json = { version = "1", features = ["preserve_order"] }
+parkread = { path = "../p1-leaf" }
+parkdata = { path = "../parkdata" }
+textkit = { path = "../textkit" }
+serde = { version = "1", features = ["derive"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+sha2 = "0.10"
+indexmap = { version = "2", features = ["serde"] }
+regex = "1"
