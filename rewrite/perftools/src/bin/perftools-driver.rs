@@ -8,7 +8,7 @@ use perftools::label::{self, Labelled};
 use perftools::log::{self, Event, Log};
 use perftools::markdown::{self, Cell};
 use perftools::stats;
-use rctcall::serde_json::{self, json, Value};
+use rctcall::serde_json::{self, json, Map, Value};
 use rctcall::tagged;
 use rctcall::{Answer, Call, Failure};
 
@@ -96,6 +96,13 @@ fn cell_of(v: &Value) -> Cell {
 fn cells_of(v: &Value) -> Res<Cells> {
     let report = plain(v);
     typed(report.get("cells").ok_or_else(|| raised("no cells"))?)
+}
+
+fn table(v: &Value) -> Res<Map<String, Value>> {
+    match plain(v) {
+        Value::Object(m) => Ok(m),
+        _ => Err(raised(format!("not a dict: {v}"))),
+    }
 }
 
 fn rows_of(v: &Value) -> Res<Option<Vec<CompareRow>>> {
@@ -214,6 +221,38 @@ fn handle(call: &Call) -> Res<Answer> {
             let comparison = rows_of(arg("comparison")?)?;
             let pairs = rows_of(arg("pairs")?)?;
             Value::String(markdown::markdown(&report, comparison.as_deref(), pairs.as_deref()))
+        }
+        "perfrun.load_suite" => perftools::suite::load_suite(Path::new(text(arg("path")?)?))?.to_value(),
+        "perfrun.merge_cell" => {
+            let (base, cell) = (table(arg("base")?)?, table(arg("cell")?)?);
+            perftools::suite::merge_cell(&base, &cell)?.to_value()
+        }
+        "perfrun.cell_order" => {
+            let cells = tagged::items(arg("cells")?).ok_or_else(|| raised("cells is a list"))?;
+            let repeats = tagged::float(arg("repeats")?).ok_or_else(|| raised("repeats is a number"))?;
+            Value::Array(perftools::suite::cell_order(cells, repeats as i64).into_iter().map(|(c, r)| json!([c, r])).collect())
+        }
+        "perfrun.ini_value" => Value::String(perftools::ini::ini_value(&plain(arg("value")?))),
+        "perfrun.patch_ini" => {
+            let overrides: indexmap::IndexMap<String, Map<String, Value>> = typed(arg("overrides")?)?;
+            Value::String(perftools::ini::patch_ini(text(arg("text")?)?, &overrides))
+        }
+        "perfrun.build_key" => {
+            let cell = perftools::suite::merge_cell(&Map::new(), &table(arg("cell")?)?)?;
+            let (playlist, key) = perftools::run::build_key(&cell, text(arg("suite_dir")?)?);
+            json!([playlist, key])
+        }
+        "perfrun.park_size" => {
+            let member = match arg("member")? {
+                Value::Null => None,
+                v => Some(text(v)?),
+            };
+            let catalogue = parkdata::nedesigns::Catalogue::shipped();
+            to_value(&perftools::sample::park_size(&catalogue, text(arg("path")?)?, member)?)?
+        }
+        "perfrun.park_paths" => {
+            let paths = perftools::sample::park_paths(text(arg("source")?)?)?;
+            Value::Array(paths.into_iter().map(|(p, m)| json!([p, m])).collect())
         }
         "perfreport.load_report" => analysis::load_report(Path::new(text(arg("path")?)?))?.unwrap_or(Value::Null),
         _ => return Err(Failure::Unsupported),

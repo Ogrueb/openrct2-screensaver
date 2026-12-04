@@ -16,7 +16,10 @@ use crate::stats::{
     HEADLINE,
 };
 
-/// Park names, sorted, in a map that keeps that order.
+/// A view of a park at a zoom level: park, view, zoom.
+type ViewKey = (Option<String>, Option<String>, i64);
+
+/// The cells of a run: cell, group, headline number.
 pub type Cells = IndexMap<String, IndexMap<String, IndexMap<String, Headline>>>;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -170,7 +173,7 @@ pub fn analyse_log(log: &Log, warmup_s: f64) -> Result<LogAnalysis> {
         parks.insert(park.clone(), ParkStats { stats, by_zoom });
     }
 
-    let mut by_view: IndexMap<(Option<String>, Option<String>, i64), Vec<&Labelled>> = IndexMap::new();
+    let mut by_view: IndexMap<ViewKey, Vec<&Labelled>> = IndexMap::new();
     for f in &play {
         by_view.entry((f.labels.park.clone(), f.labels.view.clone(), f.frame.zoom)).or_default().push(f);
     }

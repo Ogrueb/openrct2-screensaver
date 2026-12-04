@@ -205,6 +205,8 @@ fn stage_pattern() -> &'static Regex {
 pub fn parse_load(text: &str) -> Result<(String, IndexMap<String, f64>)> {
     let padded = format!(" {text}");
     let park = match stage_pattern().find(&padded) {
+        // a match at the very start makes Python's `text[:start - 1]` drop the last character
+        Some(m) if m.start() == 0 => pytext::strip(text.char_indices().last().map_or("", |(i, _)| &text[..i])).to_owned(),
         Some(m) => pytext::strip(&text[..m.start() - 1]).to_owned(),
         None => pytext::strip(text).to_owned(),
     };
@@ -234,5 +236,6 @@ mod tests {
         assert_eq!(park, "Big Park");
         assert_eq!(stages["total"], 20.0);
         assert!(parse_load("A read=..ms").is_err());
+        assert_eq!(parse_load("a=1ms").unwrap().0, "a=1m");
     }
 }

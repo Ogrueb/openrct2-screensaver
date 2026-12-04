@@ -93,7 +93,7 @@ pub fn main(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> Result
         None if Path::new(path).is_dir() => path.clone(),
         None => {
             let full = pytext::abspath(path);
-            Path::new(&full).parent().map_or(String::new(), |p| pytext::path_text(p))
+            Path::new(&full).parent().map_or(String::new(), pytext::path_text)
         }
     };
     let md = markdown(&report, comparison.as_deref(), pairs.as_deref());

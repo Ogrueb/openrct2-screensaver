@@ -43,13 +43,12 @@ fn baseline_spec() -> Spec {
 }
 
 fn main_failure(message: &str, err: &mut dyn Write) -> i32 {
-    let _ = write!(err, "{MAIN_USAGE}perfrun.py: error: {message}\n");
+    let _ = writeln!(err, "{MAIN_USAGE}perfrun.py: error: {message}");
     2
 }
 
 /// Reads a command line whose positional words must number `wanted`.
-fn read<'a>(spec: &Spec, args: &[String], wanted: usize, out: &mut dyn Write, err: &mut dyn Write) -> std::result::Result<Parsed, i32> {
-    let _ = &spec;
+fn read(spec: &Spec, args: &[String], wanted: usize, out: &mut dyn Write, err: &mut dyn Write) -> std::result::Result<Parsed, i32> {
     match spec.parse(args) {
         Outcome::Run(p) if p.positionals().len() == wanted => Ok(p),
         Outcome::Run(p) => {

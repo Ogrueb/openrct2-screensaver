@@ -17,7 +17,7 @@ const MB: f64 = 1024.0 * 1024.0;
 
 /// `round(x, digits)`, halves to even on the exact binary value.
 pub fn rnd(x: f64, digits: usize) -> f64 {
-    viewgen::pyround::round_to(x, digits)
+    viewgen::pyround::round_to(x, digits.min(400))
 }
 
 pub fn rnd_opt(x: Option<f64>, digits: usize) -> Option<f64> {

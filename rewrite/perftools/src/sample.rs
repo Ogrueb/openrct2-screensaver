@@ -174,7 +174,7 @@ fn relpath(path: &str, start: &str) -> String {
     let p: Vec<&str> = p.split('/').filter(|x| !x.is_empty()).collect();
     let s: Vec<&str> = s.split('/').filter(|x| !x.is_empty()).collect();
     let common = p.iter().zip(&s).take_while(|(a, b)| a == b).count();
-    let parts: Vec<&str> = std::iter::repeat("..").take(s.len() - common).chain(p[common..].iter().copied()).collect();
+    let parts: Vec<&str> = std::iter::repeat_n("..", s.len() - common).chain(p[common..].iter().copied()).collect();
     if parts.is_empty() {
         ".".to_owned()
     } else {

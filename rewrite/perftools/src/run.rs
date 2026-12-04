@@ -187,7 +187,7 @@ pub fn run_cell(exe: &str, cell: &Cell, sandbox: &Path, cell_dir: &Path, seconds
         process.creation_flags(crate::NO_WINDOW);
     }
     let mut child = process.spawn()?;
-    let deadline = begin + Duration::from_secs_f64(seconds.as_f64().max(0.0)) + STARTUP_GRACE;
+    let deadline = begin + seconds_duration(seconds.as_f64()) + STARTUP_GRACE;
     let mut closed: Option<&str> = None;
     let mut crash_seen: Option<Instant> = None;
     let status = loop {
@@ -215,6 +215,11 @@ pub fn run_cell(exe: &str, cell: &Cell, sandbox: &Path, cell_dir: &Path, seconds
     let crash: Vec<String> = crash_files(sandbox).difference(&before).cloned().collect();
     let crashed = !crash.is_empty() || closed == Some("crash dialog") || (exit != 0 && closed.is_none());
     Ok(RunInfo { command, started, exit, seconds: elapsed, closed: closed.map(str::to_owned), crash, crashed })
+}
+
+/// A length of time from a number of seconds from the suite; a negative or absurd one is no time or a year.
+fn seconds_duration(seconds: f64) -> Duration {
+    Duration::try_from_secs_f64(seconds.max(0.0)).unwrap_or(Duration::from_secs(365 * 86_400))
 }
 
 fn hostname() -> String {
@@ -334,7 +339,7 @@ pub fn run(opts: &RunOptions, out: &mut dyn Write, err: &mut dyn Write) -> Resul
         }
     }
     for cell in &mut cells {
-        if cell.playlist.as_deref().map_or(true, str::is_empty) {
+        if cell.playlist.as_deref().is_none_or(str::is_empty) {
             cell.playlist = suite.playlist().map(str::to_owned);
         }
         if !exes.contains_key(&cell.engine) && !opts.dry_run {
@@ -442,7 +447,7 @@ pub fn run(opts: &RunOptions, out: &mut dyn Write, err: &mut dyn Write) -> Resul
             remove_tree(&sandbox)?;
         }
         if !opts.dry_run && i + 1 < order.len() {
-            std::thread::sleep(Duration::from_secs_f64(cooldown.as_f64().max(0.0)));
+            std::thread::sleep(seconds_duration(cooldown.as_f64()));
         }
     }
 
