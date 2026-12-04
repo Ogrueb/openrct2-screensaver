@@ -1,27 +1,27 @@
 py_function	file	used	note
-<module>	tools/renderviews.py		
-file_hash	tools/renderviews.py		
-saved_rotation	tools/renderviews.py		
-to_screen	tools/renderviews.py		
-overlay	tools/renderviews.py		
-track_label	tools/renderviews.py		
-event_label	tools/renderviews.py		
-render	tools/renderviews.py		
-Reuse	tools/renderviews.py		
-views_key	tools/renderviews.py		
-park_info	tools/renderviews.py		
-total_frame	tools/renderviews.py		
-route_overlay	tools/renderviews.py		
-main	tools/renderviews.py		
-<module>	tools/drawviews.py		
-to_screen	tools/drawviews.py		
-to_world	tools/drawviews.py		
-render_plan	tools/drawviews.py		
-park_box	tools/drawviews.py		
-default_screen	tools/drawviews.py		
-Renders	tools/drawviews.py		
-clean_view	tools/drawviews.py		
-Store	tools/drawviews.py		
-page_state	tools/drawviews.py		
-make_handler	tools/drawviews.py		
-main	tools/drawviews.py		
+<module>	tools/renderviews.py	yes	page CSS/JS/legend kept as src/assets files; text identical
+file_hash	tools/renderviews.py	yes	sheet::file_hash
+saved_rotation	tools/renderviews.py	yes	sheet::saved_rotation via parkread interface chunk
+to_screen	tools/renderviews.py	yes	geometry::to_screen
+overlay	tools/renderviews.py	yes	contact::overlay
+track_label	tools/renderviews.py	yes	contact::track_label
+event_label	tools/renderviews.py	yes	contact::event_label
+render	tools/renderviews.py	yes	sheet::render (private)
+Reuse	tools/renderviews.py	yes	sheet::Reuse (private)
+views_key	tools/renderviews.py	yes	contact::views_key
+park_info	tools/renderviews.py	yes	contact::park_info
+total_frame	tools/renderviews.py	yes	contact::total_frame
+route_overlay	tools/renderviews.py	yes	contact::route_overlay
+main	tools/renderviews.py	yes	render_cli::run + sheet::run; times in UTC
+<module>	tools/drawviews.py	yes	constants in plan.rs/state.rs/screen.rs
+to_screen	tools/drawviews.py	yes	geometry::to_screen_whole
+to_world	tools/drawviews.py	yes	geometry::to_world
+render_plan	tools/drawviews.py	yes	plan::render_plan
+park_box	tools/drawviews.py	yes	plan::park_box
+default_screen	tools/drawviews.py	yes	screen::default_screen (win32 branch not carried)
+Renders	tools/drawviews.py	yes	renders::Renders
+clean_view	tools/drawviews.py	yes	drawn::clean_view
+Store	tools/drawviews.py	yes	store::Store
+page_state	tools/drawviews.py	yes	state::page_state
+make_handler	tools/drawviews.py	yes	server.rs (std::net)
+main	tools/drawviews.py	yes	draw::run

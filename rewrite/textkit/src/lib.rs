@@ -1,6 +1,7 @@
 //! Text tools: a TOML writer that can also patch a document in place, and the camera-log reader.
 #![forbid(unsafe_code)]
 
+pub mod entry;
 pub mod cameralog;
 pub mod pytext;
 pub mod tomlwrite;

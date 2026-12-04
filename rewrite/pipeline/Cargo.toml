@@ -16,4 +16,13 @@ path = "src/bin/pipeline-cli.rs"
 
 [dependencies]
 rctcall = { path = "../rctcall" }
+parkread = { path = "../p1-leaf" }
+spots = { path = "../p2-spots" }
+viewgen = { path = "../viewgen" }
+routes = { path = "../routes" }
+parkdata = { path = "../parkdata" }
+textkit = { path = "../textkit" }
+serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+sha1 = "0.10"
+sha2 = "0.10"

@@ -24,7 +24,7 @@ Forbidden reading (the run is void if you read these): the data folder's cache/ 
 
 The check (from the repository root)
     python3 rewrite/check/calls.py --suite <suite> --driver rewrite/target/release/<name>-driver --cli rewrite/target/release/<name>-cli --only <your prefixes> --log rewrite/runs/<id>/lean/<worker>-attempts.tsv --note "<what changed>" 2>&1 | tail -40
-Its last line is always the SUMMARY with the counts. Narrow --only further while you work (a function name, `cli:<tool>`), and keep the full --only of your part for logged runs. Never run record.py: that is the lead's.
+Its last line is always the SUMMARY with the counts. The cases were recorded in the main checkout, /home/user/openrct2-screensaver, and some answers hold its path (profile paths, the plugin's): run the check with RCT_SCREENSAVER_ROOT=/home/user/openrct2-screensaver set (read it, never write there), so your binaries find the project files where the Python did. Narrow --only further while you work (a function name, `cli:<tool>`), and keep the full --only of your part for logged runs. Never run record.py: that is the lead's.
 
 Record (in the main repo paths, inside your worktree)
 - rewrite/runs/<id>/lean/<worker>-attempts.tsv: the check writes one row per run through --log; do not edit it. The first full run of your part is attempt 1.

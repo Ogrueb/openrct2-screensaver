@@ -8,10 +8,26 @@ use crate::geometry::Eye;
 
 pub type Table = Map<String, Value>;
 
+/// A tile coordinate as JSON: a whole number reads as an integer, as generated views' positions do (only views
+/// from the editor keep a fraction).
+pub fn coordinate_value(v: f64) -> Value {
+    if v.fract() == 0.0 && v.abs() < 9e15 {
+        Value::from(v as i64)
+    } else {
+        Value::from(v)
+    }
+}
+
+fn coordinate<S: serde::Serializer>(v: &f64, s: S) -> std::result::Result<S::Ok, S::Error> {
+    serde::Serialize::serialize(&coordinate_value(*v), s)
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct View {
-    pub x: i64,
-    pub y: i64,
+    #[serde(serialize_with = "coordinate")]
+    pub x: f64,
+    #[serde(serialize_with = "coordinate")]
+    pub y: f64,
     pub z: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zoom: Option<i64>,
@@ -62,6 +78,11 @@ pub fn truthy(v: &Value) -> bool {
 }
 
 impl View {
+    /// The whole tile the view stands on.
+    pub fn tile(&self) -> (i64, i64) {
+        (self.x as i64, self.y as i64)
+    }
+
     pub fn from_json(v: &Value) -> Result<View> {
         View::deserialize(v).map_err(|e| RouteError::value(format!("view: {e}")))
     }
@@ -116,7 +137,7 @@ impl View {
 
     /// Where the camera sits, for the screen geometry.
     pub fn eye(&self) -> Result<Eye> {
-        Ok(Eye { x: self.x as f64, y: self.y as f64, z: self.z as f64, rotation: self.rotation()? })
+        Ok(Eye { x: self.x, y: self.y, z: self.z as f64, rotation: self.rotation()? })
     }
 
     /// The `why` table, made when absent.

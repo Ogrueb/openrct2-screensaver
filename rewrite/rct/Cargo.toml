@@ -1,0 +1,22 @@
+[package]
+name = "rct"
+version = "0.1.0"
+edition = "2021"
+description = "The RCT Screensaver's tools in one program: `rct <tool> <args...>`, each tool as tools/<tool>.py runs it."
+
+[[bin]]
+name = "rct"
+path = "src/main.rs"
+
+[dependencies]
+parkread = { path = "../p1-leaf" }
+textkit = { path = "../textkit" }
+parkdata = { path = "../parkdata" }
+icons = { path = "../icons" }
+frames = { path = "../frames" }
+viewgen = { path = "../viewgen" }
+pipeline = { path = "../pipeline" }
+imports = { path = "../imports" }
+livetasks = { path = "../livetasks" }
+renders = { path = "../renders" }
+perftools = { path = "../perftools" }

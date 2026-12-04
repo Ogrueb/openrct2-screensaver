@@ -78,7 +78,7 @@ pub fn nudge_pans(views: &mut [View], rasters: Option<&Rasters>, opts: &Opts) ->
         if long.is_empty() {
             continue;
         }
-        let own = fill_at(rasters, v.rotation()?, [v.x as f64, v.y as f64, v.z as f64], v.zoom_level()?, fill_win, land);
+        let own = fill_at(rasters, v.rotation()?, [v.x, v.y, v.z as f64], v.zoom_level()?, fill_win, land);
         let reach = share * 32.0 * pow2(v.zoom_level()?);
         let mut steps: Vec<i64> = Vec::new();
         for k in [-2.0, -1.0, 0.0, 1.0, 2.0] {
@@ -90,7 +90,7 @@ pub fn nudge_pans(views: &mut [View], rasters: Option<&Rasters>, opts: &Opts) ->
         let mut start: Option<f64> = None;
         for &dx in &steps {
             for &dy in &steps {
-                let (mx, my) = (v.x + dx, v.y + dy);
+                let (mx, my) = (v.tile().0 + dx, v.tile().1 + dy);
                 let fill = if dx == 0 && dy == 0 {
                     own
                 } else {
@@ -126,10 +126,10 @@ pub fn nudge_pans(views: &mut [View], rasters: Option<&Rasters>, opts: &Opts) ->
         if (dx == 0 && dy == 0) || score < start + 0.01 {
             continue;
         }
-        let (from, to) = ([v.x, v.y], [v.x + dx, v.y + dy]);
+        let (from, to) = ([v.tile().0, v.tile().1], [v.tile().0 + dx, v.tile().1 + dy]);
         let target = &mut views[i];
-        target.x = to[0];
-        target.y = to[1];
+        target.x = to[0] as f64;
+        target.y = to[1] as f64;
         let moved = json!({"from": from, "to": to, "path": [round_to(start, 3), round_to(score, 3)],
                            "fill": [round_to(own, 3), round_to(fill, 3)]});
         target.why_mut().insert("nudge".into(), moved.clone());
@@ -175,7 +175,7 @@ pub fn bead_views(views: &mut [View], levels: Option<&Levels>, opts: &Opts) -> R
     let band_px = opts.bead_seconds * opts.route_speed;
     let off_max = opts.bead_band * screen[1];
     let close: Vec<usize> = (0..views.len()).filter(|&i| views[i].is_close()).collect();
-    let mut taken: std::collections::HashSet<(i64, i64)> = views.iter().map(|v| (v.x, v.y)).collect();
+    let mut taken: std::collections::HashSet<(i64, i64)> = views.iter().map(View::tile).collect();
     let mut report: Vec<Value> = Vec::new();
     let mut out: Vec<Slot> = (0..views.len()).map(Slot::Original).collect();
     let hold = round_to(opts.bead_still / (1.0 - opts.bead_pan), 3);
@@ -187,16 +187,16 @@ pub fn bead_views(views: &mut [View], levels: Option<&Levels>, opts: &Opts) -> R
         let zoom = a.zoom_level()?.max(b.zoom_level()?);
         let tolerance = opts.threshold_or_tolerance(zoom);
         let r = a.rotation()?;
-        let sa = tile_centre(a.x as f64, a.y as f64, a.z as f64, r);
-        let sb = tile_centre(b.x as f64, b.y as f64, b.z as f64, r);
+        let sa = tile_centre(a.x, a.y, a.z as f64, r);
+        let sb = tile_centre(b.x, b.y, b.z as f64, r);
         let length = hypot(sb.0 - sa.0, sb.1 - sa.1);
         let on_screen = length / pow2(zoom);
         if on_screen <= band_px * tolerance {
             continue;
         }
         let mut entry = Table::new();
-        entry.insert("from".into(), json!([a.x, a.y]));
-        entry.insert("to".into(), json!([b.x, b.y]));
+        entry.insert("from".into(), json!([a.tile().0, a.tile().1]));
+        entry.insert("to".into(), json!([b.tile().0, b.tile().1]));
         entry.insert("zoom".into(), json!(zoom));
         entry.insert("px".into(), json!(round_int(on_screen)?));
         entry.insert("band".into(), json!(round_int(band_px * tolerance)?));
@@ -250,8 +250,8 @@ pub fn bead_views(views: &mut [View], levels: Option<&Levels>, opts: &Opts) -> R
         why.insert("level".into(), json!(level));
         why.insert("pan".into(), Value::Object(entry.clone()));
         let bead = View {
-            x: bx,
-            y: by,
+            x: bx as f64,
+            y: by as f64,
             z: round_int(c.z)?,
             zoom: Some(zoom),
             hold: Some(hold),
@@ -268,7 +268,7 @@ pub fn bead_views(views: &mut [View], levels: Option<&Levels>, opts: &Opts) -> R
                 Slot::Bead(v) => **v == views[pair[1]],
             })
             .ok_or_else(|| RouteError::value("view not in list"))?;
-        taken.insert((bead.x, bead.y));
+        taken.insert(bead.tile());
         out.insert(at, Slot::Bead(Box::new(bead)));
         let mut placed = entry;
         placed.insert("bead".into(), json!([bx, by]));
@@ -292,8 +292,8 @@ pub fn bead_views(views: &mut [View], levels: Option<&Levels>, opts: &Opts) -> R
 /// A view with only the required members, for struct update.
 pub fn blank_view() -> View {
     View {
-        x: 0,
-        y: 0,
+        x: 0.0,
+        y: 0.0,
         z: 0,
         zoom: None,
         hold: None,

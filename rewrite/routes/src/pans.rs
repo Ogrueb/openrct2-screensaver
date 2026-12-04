@@ -1,13 +1,13 @@
 //! How the plugin plays a pan: its zoom and speed, the stretch of too-fast pans, and the timing of a park.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::error::{Result, RouteError};
 use crate::geometry::tile_centre;
 use crate::num::{div, exact_sum, hypot, modulo, pow2, dist3, round_int, round_to};
 use crate::opts::Opts;
-use crate::view::View;
+use crate::view::{coordinate_value, View};
 
 /// The zoom a pan runs at, its average screen speed there and the tolerance at that zoom.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -20,8 +20,8 @@ pub struct PanPlan {
 /// The zoom a pan from view `a` to view `b` runs at and its average screen speed there, as the plugin
 /// plays it. `None` when the plugin cuts instead.
 pub fn plan_pan(a: &View, b: &View, move_ms: f64, opts: &Opts, returning: bool) -> Result<Option<PanPlan>> {
-    let pa = [(a.x * 32 + 16) as f64, (a.y * 32 + 16) as f64, a.z as f64];
-    let pb = [(b.x * 32 + 16) as f64, (b.y * 32 + 16) as f64, b.z as f64];
+    let pa = [a.x * 32.0 + 16.0, a.y * 32.0 + 16.0, a.z as f64];
+    let pb = [b.x * 32.0 + 16.0, b.y * 32.0 + 16.0, b.z as f64];
     if move_ms < 500.0 || dist3(pa, pb) < 16.0 {
         return Ok(None);
     }
@@ -54,12 +54,12 @@ pub fn plan_pan(a: &View, b: &View, move_ms: f64, opts: &Opts, returning: bool) 
         } else {
             half
         };
-    let (sa, sb) = (tile_centre(a.x as f64, a.y as f64, pa[2], rotation), tile_centre(b.x as f64, b.y as f64, pb[2], rotation));
+    let (sa, sb) = (tile_centre(a.x, a.y, pa[2], rotation), tile_centre(b.x, b.y, pb[2], rotation));
     let distance = hypot(sb.0 - sa.0, sb.1 - sa.1);
     let threshold = a.zoom_threshold.filter(|t| *t != 0.0);
     let tolerance = |z: i64| threshold.unwrap_or_else(|| opts.tolerance(z));
     if returning && b.zoom_level()? > a.zoom_level()? {
-        let (sa, sb) = (tile_centre(a.x as f64, a.y as f64, pa[2], ra), tile_centre(b.x as f64, b.y as f64, pb[2], ra));
+        let (sa, sb) = (tile_centre(a.x, a.y, pa[2], ra), tile_centre(b.x, b.y, pb[2], ra));
         let levels = a.zoom_level()? + 1..=b.zoom_level()?;
         let count = (b.zoom_level()? - a.zoom_level()?) as f64;
         let total: f64 = levels.map(pow2).sum();
@@ -143,7 +143,7 @@ pub fn stretch_pans(views: &mut [View], opts: &Opts) -> Result<(usize, f64)> {
 }
 
 /// One pan's run zoom and average screen speed against the tolerance there.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PanSpeed {
     pub from: usize,
     pub to: usize,
@@ -151,7 +151,7 @@ pub struct PanSpeed {
     pub speed: i64,
     pub tolerance: i64,
     pub over: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub overview: Option<bool>,
 }
 
@@ -260,7 +260,7 @@ pub fn pan_timing(views: &mut [View], opts: &Opts) -> Result<Vec<View>> {
             }
         }
         let Some((victim, _)) = victim else { break };
-        dropped.push(json!({"x": views[victim].x, "y": views[victim].y, "bead": views[victim].is_bead()}));
+        dropped.push(json!({"x": coordinate_value(views[victim].x), "y": coordinate_value(views[victim].y), "bead": views[victim].is_bead()}));
         alive.retain(|&i| i != victim);
         if !views[victim].is_bead() {
             let unpinned: Vec<usize> = alive

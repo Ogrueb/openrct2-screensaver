@@ -1,50 +1,50 @@
 py_function	file	used	note
-<module>	tools/perfreport.py		
-Log	tools/perfreport.py		
-parse_log	tools/perfreport.py		
-read_log	tools/perfreport.py		
-parse_load	tools/perfreport.py		
-label_frames	tools/perfreport.py		
-pct	tools/perfreport.py		
-rnd	tools/perfreport.py		
-frame_stats	tools/perfreport.py		
-worst_frames	tools/perfreport.py		
-linear_fit	tools/perfreport.py		
-correlation	tools/perfreport.py		
-memory_stats	tools/perfreport.py		
-sim_size	tools/perfreport.py		
-switches	tools/perfreport.py		
-analyse_log	tools/perfreport.py		
-find_cells	tools/perfreport.py		
-summarise_cell	tools/perfreport.py		
-analyse_run	tools/perfreport.py		
-compare	tools/perfreport.py		
-compare_pairs	tools/perfreport.py		
-fmt	tools/perfreport.py		
-table	tools/perfreport.py		
-markdown	tools/perfreport.py		
-load_report	tools/perfreport.py		
-main	tools/perfreport.py		
-<module>	tools/perfrun.py		
-load_suite	tools/perfrun.py		
-merge_cell	tools/perfrun.py		
-cell_order	tools/perfrun.py		
-ini_value	tools/perfrun.py		
-patch_ini	tools/perfrun.py		
-link_dir	tools/perfrun.py		
-remove_tree	tools/perfrun.py		
-is_junction	tools/perfrun.py		
-make_sandbox	tools/perfrun.py		
-build_playlist	tools/perfrun.py		
-build_key	tools/perfrun.py		
-crash_files	tools/perfrun.py		
-close_process	tools/perfrun.py		
-run_cell	tools/perfrun.py		
-machine_info	tools/perfrun.py		
-cmd_run	tools/perfrun.py		
-park_size	tools/perfrun.py		
-spread	tools/perfrun.py		
-park_paths	tools/perfrun.py		
-cmd_sample	tools/perfrun.py		
-cmd_baseline	tools/perfrun.py		
-main	tools/perfrun.py		
+<module>	tools/perfreport.py	yes	constants in stats/label/log; `analysis`, `markdown`, `report_cli` modules
+Log	tools/perfreport.py	yes	log::Log (typed frames, samples, events)
+parse_log	tools/perfreport.py	yes	
+read_log	tools/perfreport.py	yes	
+parse_load	tools/perfreport.py	yes	
+label_frames	tools/perfreport.py	yes	
+pct	tools/perfreport.py	yes	
+rnd	tools/perfreport.py	yes	
+frame_stats	tools/perfreport.py	yes	
+worst_frames	tools/perfreport.py	yes	
+linear_fit	tools/perfreport.py	yes	
+correlation	tools/perfreport.py	yes	
+memory_stats	tools/perfreport.py	yes	
+sim_size	tools/perfreport.py	yes	
+switches	tools/perfreport.py	yes	
+analyse_log	tools/perfreport.py	yes	
+find_cells	tools/perfreport.py	yes	
+summarise_cell	tools/perfreport.py	yes	
+analyse_run	tools/perfreport.py	yes	
+compare	tools/perfreport.py	yes	
+compare_pairs	tools/perfreport.py	yes	
+fmt	tools/perfreport.py	yes	
+table	tools/perfreport.py	yes	
+markdown	tools/perfreport.py	yes	
+load_report	tools/perfreport.py	yes	
+main	tools/perfreport.py	yes	report_cli::main, on pipeline::cli
+<module>	tools/perfrun.py	yes	constants in run.rs; suite, ini, sandbox, run, sample, run_cli modules
+load_suite	tools/perfrun.py	yes	
+merge_cell	tools/perfrun.py	yes	
+cell_order	tools/perfrun.py	yes	
+ini_value	tools/perfrun.py	yes	
+patch_ini	tools/perfrun.py	yes	
+link_dir	tools/perfrun.py	yes	sandbox::link_dir, mklink behind cfg(windows)
+remove_tree	tools/perfrun.py	yes	
+is_junction	tools/perfrun.py	yes	folded into sandbox::remove_tree (symlink test; Windows junctions report as links)
+make_sandbox	tools/perfrun.py	yes	
+build_playlist	tools/perfrun.py	yes	
+build_key	tools/perfrun.py	yes	
+crash_files	tools/perfrun.py	yes	
+close_process	tools/perfrun.py	yes	run::close_process; kill -TERM on unix, taskkill behind cfg(windows)
+run_cell	tools/perfrun.py	yes	
+machine_info	tools/perfrun.py	yes	run::machine_info; platform/python facts rebuilt from /proc, getconf and python3 --version
+cmd_run	tools/perfrun.py	yes	
+park_size	tools/perfrun.py	yes	
+spread	tools/perfrun.py	yes	sample::spread (generic, key as a closure)
+park_paths	tools/perfrun.py	yes	
+cmd_sample	tools/perfrun.py	yes	
+cmd_baseline	tools/perfrun.py	yes	
+main	tools/perfrun.py	yes	run_cli::main (subcommands by hand over pipeline::cli::Spec)

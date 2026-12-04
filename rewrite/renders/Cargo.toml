@@ -17,3 +17,12 @@ path = "src/bin/renders-cli.rs"
 [dependencies]
 rctcall = { path = "../rctcall" }
 serde_json = { version = "1", features = ["preserve_order"] }
+parkread = { path = "../p1-leaf" }
+spots = { path = "../p2-spots" }
+viewgen = { path = "../viewgen" }
+routes = { path = "../routes" }
+parkdata = { path = "../parkdata" }
+pipeline = { path = "../pipeline" }
+serde = { version = "1", features = ["derive"] }
+sha1 = "0.10"
+ctrlc = "3"

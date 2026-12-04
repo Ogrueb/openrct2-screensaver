@@ -16,4 +16,12 @@ path = "src/bin/livetasks-cli.rs"
 
 [dependencies]
 rctcall = { path = "../rctcall" }
+parkread = { path = "../p1-leaf" }
+parkdata = { path = "../parkdata" }
+textkit = { path = "../textkit" }
+pipeline = { path = "../pipeline" }
+imports = { path = "../imports" }
+spots = { path = "../p2-spots" }
+viewgen = { path = "../viewgen" }
+serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

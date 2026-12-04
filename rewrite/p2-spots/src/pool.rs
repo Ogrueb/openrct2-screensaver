@@ -198,8 +198,19 @@ pub fn build(map: &Map, options: &Options) -> Result<Option<Pool>> {
                 let weights: Vec<f64> = layer.columns.iter().map(|c| aimer.weigh(c)).collect();
                 let total: f64 = weights.iter().map(|&w| w.min(cap)).exact_sum();
                 let weight: f64 = weights.iter().copied().exact_sum();
-                let score = total * layer.columns.len() as f64 / (cell * cell) as f64;
+                let mut score = total * layer.columns.len() as f64 / (cell * cell) as f64;
                 let anchor = aimer.anchor(layer.columns.iter()).ok_or(SpotsError::Degenerate("a spot has no weight"))?;
+                if options.jitter != 0.0 {
+                    let key = format!(
+                        "{}:{}:{}:{}:{}",
+                        options.jitter_seed,
+                        zoom,
+                        anchor.x.round_ties_even() as i64,
+                        anchor.y.round_ties_even() as i64,
+                        (anchor.z / 64.0).round_ties_even() as i64
+                    );
+                    score *= 1.0 + options.jitter * (2.0 * crate::jitter::random_of(&key) - 1.0);
+                }
                 let active = layer.columns.iter().map(|c| c.active * balance.active).exact_sum() / weight;
                 spots.push(Spot { score, anchor, layer, weight, active });
             }

@@ -17,3 +17,14 @@ path = "src/bin/perftools-cli.rs"
 [dependencies]
 rctcall = { path = "../rctcall" }
 serde_json = { version = "1", features = ["preserve_order"] }
+parkread = { path = "../p1-leaf" }
+parkdata = { path = "../parkdata" }
+pipeline = { path = "../pipeline" }
+spots = { path = "../p2-spots" }
+viewgen = { path = "../viewgen" }
+serde = { version = "1", features = ["derive"] }
+indexmap = { version = "2", features = ["serde"] }
+toml = { version = "0.8", features = ["preserve_order"] }
+regex = "1"
+sha1 = "0.10"
+livetasks = { path = "../livetasks" }

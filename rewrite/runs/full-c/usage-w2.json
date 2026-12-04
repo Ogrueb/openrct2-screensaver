@@ -1,0 +1,50 @@
+{
+ "since": "2026-12-04T10:59:19+00:00",
+ "until": null,
+ "generated": "2026-12-04T11:16:03+00:00",
+ "prices_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+ "prices_retrieved": "2026-12-04",
+ "transcript_files_read": 8,
+ "messages_counted": 33,
+ "models": {
+  "claude-sonnet-5-5": {
+   "input_tokens": 66,
+   "cache_creation_input_tokens": 157983,
+   "cache_read_input_tokens": 3073725,
+   "output_tokens": 65541,
+   "cache_write_5m_tokens": 0,
+   "cache_write_1h_tokens": 157983,
+   "messages": 33,
+   "cost_usd": 1.594847,
+   "tokens_total": 3297315
+  }
+ },
+ "total": {
+  "input_tokens": 66,
+  "cache_creation_input_tokens": 157983,
+  "cache_read_input_tokens": 3073725,
+  "output_tokens": 65541,
+  "cache_write_5m_tokens": 0,
+  "cache_write_1h_tokens": 157983,
+  "messages": 33,
+  "cost_usd": 1.594847,
+  "tokens_total": 3297315
+ },
+ "tokens_total": 3297315,
+ "cost_usd": 1.594847,
+ "functions": {},
+ "attributed_cost_usd": 0,
+ "overhead": {
+  "input_tokens": 66,
+  "cache_creation_input_tokens": 157983,
+  "cache_read_input_tokens": 3073725,
+  "output_tokens": 65541,
+  "cache_write_5m_tokens": 0,
+  "cache_write_1h_tokens": 157983,
+  "messages": 33,
+  "cost_usd": 1.594847,
+  "tokens_total": 3297315
+ },
+ "overhead_share_of_cost": 1.0,
+ "unpriced_models": {}
+}

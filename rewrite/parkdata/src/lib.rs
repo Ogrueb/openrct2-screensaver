@@ -2,9 +2,11 @@
 //! The user folder, live files, park profiles, companion plugins, the New Element Designs catalogue and
 //! the download and naming half of the park reader.
 
+pub mod entry;
 pub mod companions;
 pub mod error;
 pub mod livefile;
+pub mod localtime;
 pub mod nedesigns;
 pub mod parkinfo;
 pub mod profiles;
