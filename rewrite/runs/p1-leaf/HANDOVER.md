@@ -20,3 +20,9 @@ A new thread runs it:
    worker" (worktree, dry run, start/end files, launch, score, coverage join), review, merge; then w2 the same.
 4. Run note `README.md` here: outcome, cost per worker and per 1,000 lines (low and high size), the lead's
    share, lower-bound caveats; then a PR.
+
+Lead cost: in a thread of the 4 December shape the lead's model loop runs outside the container, so
+`~/.claude/projects` holds no lead transcript and `score.py` sees only the workers (checked in the thread
+that built this: the folder had tool results and no transcript). Write `lead_metered: false` into the run's
+usage and the run note, or recover the lead's usage from the thread's session history as SC4D's
+`lead_usage.py` does (PR 325 there; not ported). Every launcher that starts `claude` needs `worker_env()`.
