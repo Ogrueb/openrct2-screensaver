@@ -17,3 +17,5 @@ path = "src/bin/icons-cli.rs"
 [dependencies]
 rctcall = { path = "../rctcall" }
 serde_json = { version = "1", features = ["preserve_order"] }
+flate2 = "1"
+regex = "1"

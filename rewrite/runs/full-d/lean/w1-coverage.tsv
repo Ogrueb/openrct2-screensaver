@@ -1,51 +1,51 @@
 py_function	file	used	note
-mirror	tools/mkicons.py		
-gear	tools/mkicons.py		
-circle	tools/mkicons.py		
-sun	tools/mkicons.py		
-moon	tools/mkicons.py		
-cycle	tools/mkicons.py		
-pencil	tools/mkicons.py		
-arc	tools/mkicons.py		
-head	tools/mkicons.py		
-turn_arrow	tools/mkicons.py		
-undo_arrow	tools/mkicons.py		
-magnifier	tools/mkicons.py		
-padlock	tools/mkicons.py		
-sparkle	tools/mkicons.py		
-events_lock	tools/mkicons.py		
-trash	tools/mkicons.py		
-target	tools/mkicons.py		
-frame_icon	tools/mkicons.py		
-map_icon	tools/mkicons.py		
-pin	tools/mkicons.py		
-bookmark_plus	tools/mkicons.py		
-clock_back	tools/mkicons.py		
-copy_icon	tools/mkicons.py		
-paste_icon	tools/mkicons.py		
-floppy	tools/mkicons.py		
-tray	tools/mkicons.py		
-reset_view	tools/mkicons.py		
-inside_poly	tools/mkicons.py		
-near_line	tools/mkicons.py		
-inside_ellipse	tools/mkicons.py		
-hit	tools/mkicons.py		
-bbox	tools/mkicons.py		
-render	tools/mkicons.py		
-png	tools/mkicons.py		
-sizes	tools/mkicons.py		
-main	tools/mkicons.py		
-<module>	tools/mkicons.py		
-mkicons	tools/mkmenuicon.py		
-rect	tools/mkmenuicon.py		
-layers	tools/mkmenuicon.py		
-draw	tools/mkmenuicon.py		
-palette	tools/mkmenuicon.py		
-nearest	tools/mkmenuicon.py		
-runs	tools/mkmenuicon.py		
-trim	tools/mkmenuicon.py		
-bbox	tools/mkmenuicon.py		
-header	tools/mkmenuicon.py		
-preview	tools/mkmenuicon.py		
-main	tools/mkmenuicon.py		
-<module>	tools/mkmenuicon.py		
+mirror	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+gear	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+circle	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+sun	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+moon	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+cycle	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+pencil	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+arc	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+head	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+turn_arrow	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+undo_arrow	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+magnifier	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+padlock	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+sparkle	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+events_lock	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+trash	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+target	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+frame_icon	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+map_icon	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+pin	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+bookmark_plus	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+clock_back	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+copy_icon	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+paste_icon	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+floppy	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+tray	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+reset_view	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+inside_poly	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+near_line	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+inside_ellipse	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+hit	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+bbox	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+render	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+png	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+sizes	tools/mkicons.py	yes	ported (shapes.rs/render.rs/png.rs)
+main	tools/mkicons.py	yes	cli.rs, own argument parser
+<module>	tools/mkicons.py	yes	icon table in shapes::icons, constants
+mkicons	tools/mkmenuicon.py	yes	not needed: Rust shares the shapes module
+rect	tools/mkmenuicon.py	yes	ported (menu.rs, cli.rs)
+layers	tools/mkmenuicon.py	yes	ported (menu.rs, cli.rs)
+draw	tools/mkmenuicon.py	yes	ported (menu.rs, cli.rs)
+palette	tools/mkmenuicon.py	yes	ported (menu.rs, cli.rs)
+nearest	tools/mkmenuicon.py	yes	ported (menu.rs, cli.rs)
+runs	tools/mkmenuicon.py	yes	ported (menu.rs, cli.rs)
+trim	tools/mkmenuicon.py	yes	ported (menu.rs, cli.rs)
+bbox	tools/mkmenuicon.py	yes	ported (menu.rs, cli.rs)
+header	tools/mkmenuicon.py	yes	ported (menu.rs, cli.rs)
+preview	tools/mkmenuicon.py	yes	ported (menu.rs, cli.rs)
+main	tools/mkmenuicon.py	yes	cli.rs, own argument parser
+<module>	tools/mkmenuicon.py	yes	ported (menu.rs, cli.rs)
