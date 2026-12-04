@@ -6,6 +6,7 @@ pub mod entry;
 pub mod companions;
 pub mod error;
 pub mod livefile;
+pub mod localtime;
 pub mod nedesigns;
 pub mod parkinfo;
 pub mod profiles;

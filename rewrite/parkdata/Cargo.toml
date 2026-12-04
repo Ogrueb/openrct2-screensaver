@@ -15,6 +15,7 @@ name = "parkdata-cli"
 path = "src/bin/parkdata-cli.rs"
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 rctcall = { path = "../rctcall" }
 parkread = { path = "../p1-leaf" }
 serde = { version = "1", features = ["derive"] }

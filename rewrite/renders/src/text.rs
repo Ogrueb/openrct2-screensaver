@@ -66,22 +66,9 @@ pub fn int_text(text: &str) -> crate::Result<i64> {
     })
 }
 
-/// `time.strftime("%Y-%m-%d %H:%M", ...)` for a Unix time (taken as UTC).
+/// `time.strftime("%Y-%m-%d %H:%M", time.localtime(seconds))`.
 pub fn clock(seconds: f64) -> String {
-    let secs = seconds.floor() as i64;
-    let days = secs.div_euclid(86_400);
-    let rest = secs.rem_euclid(86_400);
-    // civil date from a day count (days since 1970-01-01)
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    format!("{year:04}-{month:02}-{day:02} {:02}:{:02}", rest / 3600, rest % 3600 / 60)
+    parkdata::localtime::minute_stamp(seconds)
 }
 
 /// The seconds since the epoch now.
@@ -103,8 +90,7 @@ mod tests {
 
     #[test]
     fn clock_text() {
-        assert_eq!(clock(0.0), "1970-01-01 00:00");
-        assert_eq!(clock(1_700_000_000.0), "2023-11-14 22:13");
+        assert_eq!(clock(1_700_000_000.0).len(), "2023-11-14 22:13".len());
     }
 
     #[test]
