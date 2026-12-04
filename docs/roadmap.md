@@ -480,6 +480,8 @@ factor 2.0 (1.5 passed). Left open: XScreenSaver hosting (the mode does not draw
 handed) and anything for macOS (no engine build; only the Python tools run there). The Rust rewrite (v0.5.0) changes
 little here: `rct` resolves the macOS user folder and could be built for macOS, so the generator would need no
 Python, but the mode still needs a patched engine build for macOS (a workflow job, signing) and a Mac to test on.
+macOS is out of scope (owner, 2026-12-04: the signing requirement is prohibitive); the Python tools and the
+settings page stay its only path while they exist.
 
 OpenRCT2 ships official Linux and macOS builds, and most of this project is already portable:
 the generator resolves the user folder on all three systems (`tools/userdata.py`: XDG config on
@@ -588,8 +590,8 @@ changes in the last four feature PRs) but no longer the way users should make pl
 - Remove the settings page once the park library is in the game. The park library is in the game since v0.4.0
   (the gallery pane, `docs/park-gallery.md`; owner, 2026-12-04), so what is left is what only the page still
   covers: a show's camera editor (either `tools/drawviews.py` on its own gets it, or a show's camera becomes a
-  hand edit of the park's profile), macOS (see "Linux and macOS support"), the stock engine, renders and the
-  contact sheet, and backups.
+  hand edit of the park's profile), the stock engine, renders and the
+  contact sheet, and backups. macOS, which the page also covers, is out of scope (owner, 2026-12-04).
 
 ### Live view editor in the screensaver mode (owner, 2026-11-02)
 
