@@ -20,7 +20,7 @@ enhancements"). Problems in parks or other people's content that the project doe
 | 5 | Configurable generator (final version) | Done (2026-10-31 to 11-02): the settings page, renders and drawing pages in daily use on the PC; Show titles wired 2026-11-03 |
 | 2 | Wallpaper wrapper | Done (2026-10-31 to 11-03; PRs up to #158): screensaver mode, overlay, controls bar, settings panel, view editor, park name captions with frame styles; live-tested by the owner |
 | 3 | Performance testing with logging, and optimizations | Potential enhancement (2026-11-07), grouped with the overnight soaks: framework built 2026-11-02, first runs 2026-11-03, PresentMon next |
-| 6 | Release | Done: v0.1.0 (2026-11-03, github.com/Ogrueb/openrct2-screensaver), v0.2.0 (2026-11-05, fixes and a Linux beta), v0.2.1 (2026-11-06, import fixes), v0.3.0 (2026-11-11, the live view editor as a beta), v0.4.0 (2026-11-16: the editor makes and builds playlists, OpenRCT2 v0.5.7, the park gallery), v0.5.0 (prepared 2026-12-04: the generator shipped as the Rust program `rct`) |
+| 6 | Release | Done: v0.1.0 (2026-11-03, github.com/Ogrueb/openrct2-screensaver), v0.2.0 (2026-11-05, fixes and a Linux beta), v0.2.1 (2026-11-06, import fixes), v0.3.0 (2026-11-11, the live view editor as a beta), v0.4.0 (2026-11-16: the editor makes and builds playlists, OpenRCT2 v0.5.7, the park gallery), v0.5.0 (2026-12-04: the generator shipped as the Rust program `rct`) |
 | 8 | OpenRCT2 v0.5.7 | Done (2026-11-15, PR #49): the patches moved over from v0.5.6 unchanged |
 | 9 | Park gallery | Done (2026-11-15 to 11-16, PRs #48, #51-#57; `docs/park-gallery.md`): a grid view, preview renders and gallery folders in the Load window (patches 0021-0023, standalone on stock OpenRCT2), the gallery in the plugin API (0024) and the editor's gallery pane for Add park and New playlist; passed the owner's test 2026-11-16 |
 | 7 | Standalone tool builds (settings page, drawing page) | Dropped (owner, 2026-11-16): the settings page is a legacy tool, kept in the source archive without new features |
@@ -28,7 +28,7 @@ enhancements"). Problems in parks or other people's content that the project doe
 
 ## Done recently, with the decisions made on the way
 
-### 6. Release (done: v0.1.0 2026-11-03, v0.2.0 11-05, v0.2.1 11-06, v0.3.0 11-11, v0.4.0 11-16; v0.5.0 prepared 12-04)
+### 6. Release (done: v0.1.0 2026-11-03, v0.2.0 11-05, v0.2.1 11-06, v0.3.0 11-11, v0.4.0 11-16, v0.5.0 12-04)
 
 v0.1.0 was published on 2026-11-03 from the public repository `Ogrueb/openrct2-screensaver`, with
 the release engine build (0001-0015) and the source archive. Since then (notes in `docs/releases/`):
@@ -48,7 +48,7 @@ from the game (patch 0017), Copy/Paste views and playlist Import/Export (0018, b
 park ticks, Add park and new playlists (0019), the generator and plugin shipped in the engine build (0020), the
 Settings foldout and New playlist pane, the parks' event settings, OpenRCT2 v0.5.7, the park gallery (0021-0024),
 and the settings page as a legacy tool. The release build applies 0001-0024.
-v0.5.0 (notes prepared 2026-12-04, `docs/releases/v0.5.0.md`; a minor version: the shipped generator changes,
+v0.5.0 (published 2026-12-04, `docs/releases/v0.5.0.md`; a minor version: the shipped generator changes,
 playlists, edits and the patches do not): the engine build ships `rct`, the Python tools rewritten in Rust
 (`rewrite/`; owner, 2026-12-04: releases ship the Rust binaries, the Python stays as a fallback), in place of the
 Python tools and Windows' embedded Python, with the fixes from PR #68 (missing-file errors, grid views under the
