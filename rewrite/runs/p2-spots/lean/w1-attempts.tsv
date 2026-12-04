@@ -1,0 +1,4 @@
+time_utc	suite	cases	passed	failed	note
+2026-12-04T07:54:37+00:00	spots	231	209	22	first full run
+2026-12-04T07:57:32+00:00	spots	231	231	0	compensated float sums as Python 3.12 sum
+2026-12-04T07:59:11+00:00	spots	231	231	0	zoom range clamped to the overview; clippy fixes

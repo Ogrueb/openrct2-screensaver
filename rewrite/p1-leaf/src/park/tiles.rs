@@ -71,7 +71,7 @@ pub struct Placed<'a> {
     pub element: Element<'a>,
 }
 
-fn column_row(tile: usize) -> (usize, usize) {
+pub fn column_row(tile: usize) -> (usize, usize) {
     (tile % GRID, tile / GRID)
 }
 
@@ -138,11 +138,12 @@ pub struct TileSurvey {
     pub water: ByteSummary,
 }
 
-struct Stack {
-    tile: usize,
-    base_sum: u32,
-    top: u8,
-    pieces: Vec<(u8, u8, u8)>,
+/// The visible non-surface elements of one tile, as (base, clearance, kind).
+pub struct Stack {
+    pub tile: usize,
+    pub base_sum: u32,
+    pub top: u8,
+    pub pieces: Vec<(u8, u8, u8)>,
 }
 
 /// Visible non-surface elements per tile (in tile order), plus the per-tile surface heights.
@@ -207,19 +208,18 @@ pub fn survey(mut cursor: Cursor<'_>) -> Result<TileSurvey> {
 }
 
 /// Sorted by column, then row, then base height.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct Spot {
-    x: usize,
-    y: usize,
-    base: u8,
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub struct Spot {
+    pub x: usize,
+    pub y: usize,
+    pub base: u8,
 }
 
-fn track_digest<V: Copy>(
+fn collect_spots<V>(
     table: &TileTable<'_>,
     wanted: impl Fn(u8, u8) -> bool,
     value: impl Fn(&Element<'_>) -> Result<V>,
-    row: impl Fn(V) -> String,
-) -> Result<Digest> {
+) -> Result<BTreeMap<Spot, V>> {
     let mut found: BTreeMap<Spot, V> = BTreeMap::new();
     for placed in table.elements() {
         let Placed { tile, element } = placed?;
@@ -228,9 +228,48 @@ fn track_digest<V: Copy>(
             found.insert(Spot { x, y, base: element.base()? }, value(&element)?);
         }
     }
+    Ok(found)
+}
+
+fn track_digest<V: Copy>(
+    table: &TileTable<'_>,
+    wanted: impl Fn(u8, u8) -> bool,
+    value: impl Fn(&Element<'_>) -> Result<V>,
+    row: impl Fn(V) -> String,
+) -> Result<Digest> {
+    let found = collect_spots(table, wanted, value)?;
     let lines: Vec<String> =
         found.into_iter().map(|(spot, v)| format!("{},{},{},{}", spot.x, spot.y, spot.base, row(v))).collect();
     Ok(digest_lines(&lines))
+}
+
+/// What the scoring stage reads of the tile chunk: the map size, the visible stacks in tile order,
+/// and each tile's surface base height and water level on the flat 1001-wide grid.
+pub struct Scene {
+    pub width: u32,
+    pub height: u32,
+    pub stacks: Vec<Stack>,
+    pub surface: Vec<u8>,
+    pub water: Vec<u8>,
+}
+
+pub fn scene(mut cursor: Cursor<'_>) -> Result<Scene> {
+    let table = TileTable::read(&mut cursor)?;
+    let (stacks, surface) = visible_stacks(&table)?;
+    let water = water_levels(&table)?;
+    Ok(Scene { width: table.width, height: table.height, stacks, surface, water })
+}
+
+/// The ride of every visible track element.
+pub fn track_rides(mut cursor: Cursor<'_>) -> Result<BTreeMap<Spot, u16>> {
+    let table = TileTable::read(&mut cursor)?;
+    collect_spots(&table, |k, f| k == KIND_TRACK && f & HIDDEN == 0, |e| e.u16(12))
+}
+
+/// The (object entry, piece index) of every visible large scenery element.
+pub fn large_scenery_pieces(mut cursor: Cursor<'_>) -> Result<BTreeMap<Spot, (u16, u8)>> {
+    let table = TileTable::read(&mut cursor)?;
+    collect_spots(&table, |k, f| k == KIND_LARGE_SCENERY && f & HIDDEN == 0, |e| Ok((e.u16(5)?, e.byte(9)?)))
 }
 
 #[derive(Serialize)]

@@ -1,25 +1,25 @@
 py_function	file	used	note
-Piece	tools/mksequence.py		
-share	tools/mksequence.py		
-activeness	tools/mksequence.py		
-split	tools/mksequence.py		
-still_track	tools/mksequence.py		
-large_scenery_once	tools/mksequence.py		
-tile_top	tools/mksequence.py		
-covers	tools/mksequence.py		
-hidden_tile	tools/mksequence.py		
-map_floor	tools/mksequence.py		
-frame_rasters	tools/mksequence.py		
-frame_fill	tools/mksequence.py		
-cell_layers	tools/mksequence.py		
-spot_pool	tools/mksequence.py		
-spot_views	tools/mksequence.py		
-trimmed_range	tools/mksequence.py		
-content_bounds	tools/mksequence.py		
-screen_extent	tools/mksequence.py		
-fit_zoom	tools/mksequence.py		
-overview_zoom	tools/mksequence.py		
-fill_screen	tools/mksequence.py		
-angle_weight	tools/mksequence.py		
-map_size	tools/mksequence.py		
-<module>	tools/mksequence.py		
+Piece	tools/mksequence.py	yes	scene::Weight/Element: share and active override kept per element; kind unchanged so equality as a kind holds
+share	tools/mksequence.py	yes	Weight.share, read in Element::split
+activeness	tools/mksequence.py	yes	Element::split: override or 1 for kinds 1,2,4
+split	tools/mksequence.py	yes	Element::split returns Split {active, still}
+still_track	tools/mksequence.py	yes	Map::quiet_still_track, fed by scene::load from parkread's track_rides and vehicles
+large_scenery_once	tools/mksequence.py	yes	Map::share_large_scenery
+tile_top	tools/mksequence.py	yes	Map::tile_top
+covers	tools/mksequence.py	yes	occlusion::occupies
+hidden_tile	tools/mksequence.py	yes	occlusion::is_hidden; the per-spot cache is dropped (hidden flags computed once per spot and angle)
+map_floor	tools/mksequence.py	yes	fill::Backdrop::detect and Backdrop::shown
+frame_rasters	tools/mksequence.py	yes	fill::Rasters::paint with a dense Canvas instead of a dict of blocks
+frame_fill	tools/mksequence.py	yes	fill::Rasters::fill (frame_void, unused by the stage, is not in this list)
+cell_layers	tools/mksequence.py	yes	layers::cell_layers
+spot_pool	tools/mksequence.py	yes	pool::build; the jitter diagnostic and the water=None/map_wh=None fallbacks are left out (the stage always passes both)
+spot_views	tools/mksequence.py	partial	picks::choose: budget, spacing, ranking, ties, culled hold scores, rotation per mode; spot_holds, districts, tower_views, _pool not done
+trimmed_range	tools/mksequence.py	yes	bounds::trimmed_range
+content_bounds	tools/mksequence.py	yes	bounds::content_bounds
+screen_extent	tools/mksequence.py	yes	bounds::screen_extent
+fit_zoom	tools/mksequence.py	yes	bounds::fit_zoom
+overview_zoom	tools/mksequence.py	yes	bounds::overview_zoom (always at the stage's fixed 1920x1080 window)
+fill_screen	tools/mksequence.py	yes	bounds::fill_screen
+angle_weight	tools/mksequence.py	yes	Options::angle_bias
+map_size	tools/mksequence.py	yes	Scene width/height from parkread's tile table
+<module>	tools/mksequence.py	partial	constants FRONT, ACTIVE_TYPES, STILL_TRACK, HEIGHT_PER_TILE, FILL_BLOCK, OVERVIEW_SCREEN, MAX_ZOOM, BOUNDS_TRIM and the option keys of VIEW_DEFAULTS the stage reads; the rest of the module is out of scope
