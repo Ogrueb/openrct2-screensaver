@@ -6,7 +6,7 @@ pub mod error;
 pub mod exact;
 pub mod fill;
 mod layers;
-mod occlusion;
+pub mod occlusion;
 pub mod options;
 pub mod picks;
 pub mod pool;

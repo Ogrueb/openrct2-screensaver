@@ -16,4 +16,8 @@ path = "src/bin/routes-cli.rs"
 
 [dependencies]
 rctcall = { path = "../rctcall" }
+parkread = { path = "../p1-leaf" }
+spots = { path = "../p2-spots" }
+parkdata = { path = "../parkdata" }
+serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
