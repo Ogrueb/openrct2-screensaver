@@ -4,7 +4,8 @@ What is done, what is being worked on now, and what comes next, in the owner's o
 (2026-10-28, with the configurable generator added before Release on 2026-10-29; its wiring
 to the settings UI started 2026-10-31, ahead of the wrapper). Last rebuilt 2026-10-30, updated
 2026-12-04 (the Python tools rewritten in Rust and v0.5.0 published; nothing is in progress, all open
-work is under "Small open items" and "Potential enhancements"). Problems in parks or other people's content that the project does not fix are in
+work is under "Small open items" and "Potential enhancements"). On hold since 2026-12-08 (owner): further work
+on the project waits on traction and feedback from users. Problems in parks or other people's content that the project does not fix are in
 `docs/known-issues.md`; the decisions behind each piece are in `CLAUDE.md`.
 
 ## At a glance
@@ -465,7 +466,8 @@ Constellations coaster ring, Sambhava bazaar, Ghillie Dhu v4).
 ## Potential enhancements
 
 Each item's requirements, acceptance checks and open decisions are worked out in `docs/enhancements.md`
-(2026-11-03); this section keeps the items as the owner raised them.
+(2026-11-03); this section keeps the items as the owner raised them. None is scheduled: since 2026-12-08 (owner)
+further work waits on traction and feedback from users, which will decide what comes next.
 
 ### Linux and macOS support (owner, 2026-11-03: the highest-priority enhancement)
 
